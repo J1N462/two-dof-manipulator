@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.8)
+project(turret_description)
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY urdf launch config rviz models DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS tools/check_turret.py tools/preview.py DESTINATION lib/${PROJECT_NAME})
+ament_package()

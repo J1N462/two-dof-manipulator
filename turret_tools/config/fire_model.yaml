@@ -1,0 +1,18 @@
+# 불 검출 설정. 모델 파일이 없으면 자동으로 HSV 색 검출로 대체
+model_path: models/active/fire.onnx
+class_names: [fire]
+conf_threshold: 0.5           # 07_eval_detector.py가 추천하는 값으로 바꾸기
+iou_threshold: 0.5
+imgsz: 640
+confirm_frames: 5             # 연속 몇 프레임 보여야 진짜 불로 인정
+fire_model_height_m: 0.1500   # 인쇄한 불 그림 높이 [m] (12_make_fire_target.py가 씀)
+aim_point_y_ratio: 0.5        # 상자 위에서부터 몇 % 지점을 조준할지 (0.5=가운데 = 판에 붙인 그림 중심)
+hsv:                          # 학습 전 임시 검출기. 실물 카메라에서는 08_hsv_tuner.py로 다시 맞출 것
+  # 2026-11-25: assets/emoji/fire.png(AI 생성 불 그림)의 불투명 픽셀(alpha>127) 분포로 정함 (OpenCV HSV, H 0~179)
+  #   H 0~29 (빨강 0~4, 주황 5~14, 노랑 속불 25~29), S 하위 0.5% = 86 (노랑 속불이 가장 옅음), V 하위 0.5% = 232
+  #   → 그림 픽셀 100% 포함. V 하한 150은 조명이 어두워져(V x0.7) 도 100% 포함되게 여유를 둔 값
+  #   예전 165~179 범위는 이 그림에 해당 픽셀이 없어 뺌 (장미·풍선 같은 자홍빛 빨강만 잡던 범위)
+  ranges:
+    - [[0, 80, 150], [30, 255, 255]]
+  min_area: 150
+person_model_path: models/yolo11n.onnx   # 사람 검출용 (COCO). 있으면 레이저 인터록에 사용

@@ -1,0 +1,21 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    # 비주얼 서보잉처럼 매 프레임 목표를 갱신할 때
+    turret_position_controller:
+      type: position_controllers/JointGroupPositionController
+    # one-shot처럼 한 번에 부드럽게 이동할 때
+    turret_trajectory_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+turret_position_controller:
+  ros__parameters:
+    joints: [turret_pan_joint, turret_tilt_joint]
+
+turret_trajectory_controller:
+  ros__parameters:
+    joints: [turret_pan_joint, turret_tilt_joint]
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]

@@ -1,0 +1,30 @@
+# 터렛 서브시스템만 올린다. 나머지(claude_files 등)는 전부 무시.
+/*
+!/.gitignore
+!/README.md
+!/turret_ws/
+!/turret_tools/
+
+# ROS 2 빌드 산출물
+turret_ws/build/
+turret_ws/install/
+turret_ws/log/
+
+# 작업용 메모 (로컬 전용)
+turret_ws/TASK.md
+turret_ws/PLAN.md
+turret_ws/TURRET_CLAUDE_CODE_PROMPT.md
+
+# 파이썬 환경·캐시
+turret_tools/.venv/
+__pycache__/
+*.pyc
+
+# 모델 파일
+*.onnx
+*.pt
+
+# 불 그림(AI 생성, 비공개)과 그걸로 만든 파일 — 내 컴퓨터에서만 쓴다
+turret_tools/assets/emoji/fire.png
+turret_tools/prints/fire_target_*.pdf
+turret_ws/src/turret_description/models/fire_board/materials/textures/fire_board.png

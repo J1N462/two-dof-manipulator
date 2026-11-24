@@ -1,0 +1,7 @@
+opencv-python>=4.8,<5     # 어안 보정(02 --fisheye)이 5.0에서 불안정해서 4.x로 고정. 나머지 도구는 5.x도 테스트 통과
+numpy
+pyyaml
+onnxruntime               # 학습된 모델 추론 (torch 없이)
+pillow                    # 체커보드 인쇄용 DPI 저장
+pyserial                  # 실물 터렛 연결 시
+# 학습할 때만 (노트북 GPU 또는 Colab):  pip install ultralytics

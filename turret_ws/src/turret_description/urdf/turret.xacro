@@ -1,0 +1,219 @@
+<?xml version="1.0"?>
+<!--
+  터렛 (내 담당). CAD 사진 1번(최신)을 보고 만든 연습용.
+  ★ 치수는 사진 속 다이나믹셀 MX-106(40.2 x 46.0 x 65.1 mm)을 자로 삼아 추정한 값 (±20%).
+     첫 대면 때 줄자로 잰 값으로 아래 변수만 바꾸면 됨.
+
+  구조: turret_mount(고정) → [pan 관절, 세로축] → turret_pan_link
+                          → [tilt 관절, 가로축] → turret_tilt_link(원통) → camera_link → camera_optical_frame
+                                                                        → laser_link
+  관절 각도 약속 (ROS 기본 오른손 법칙):
+    pan  +  = 위에서 볼 때 반시계 (왼쪽으로 돎)
+    tilt +  = 원통 앞쪽이 아래로 숙여짐
+  ※ turret_tools도 이제 같은 약속(pan 왼쪽+, tilt 아래+)을 씀. 변환 없이 그대로 연결됨.
+
+  프레임 이름은 전부 turret_ 로 시작 (팀 URDF의 camera_link, 라이다 laser 등과 겹치지 않게):
+    turret_camera_link, turret_camera_optical_frame, turret_laser_link
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== 추정 치수 [m] — 실측으로 교체 ===== -->
+  <xacro:property name="dxl_w" value="0.0402"/>   <!-- MX-106 데이터시트 -->
+  <xacro:property name="dxl_d" value="0.0460"/>
+  <xacro:property name="dxl_h" value="0.0651"/>
+  <xacro:property name="dxl_mass" value="0.153"/>
+
+  <xacro:property name="pan_axis_h" value="0.070"/>     <!-- turret_mount(상판 윗면) → pan 관절 높이 (pan 모터 윗면) -->
+  <xacro:property name="tilt_axis_h" value="0.075"/>    <!-- pan 관절 → tilt 관절 높이 (브래킷 위 tilt 모터 혼 중심) -->
+  <xacro:property name="tilt_axis_y" value="0.0"/>      <!-- tilt 축이 pan 축에서 옆으로 떨어진 거리 -->
+
+  <xacro:property name="barrel_r" value="0.040"/>       <!-- 원통 반지름 -->
+  <xacro:property name="barrel_len" value="0.400"/>     <!-- 원통 길이 -->
+  <xacro:property name="barrel_x" value="0.040"/>       <!-- 원통 중심이 tilt 축보다 앞쪽으로 -->
+  <xacro:property name="barrel_z" value="0.065"/>       <!-- 원통 중심이 tilt 축보다 위로 -->
+  <xacro:property name="barrel_mass" value="0.40"/>
+
+  <!-- 카메라·레이저: 원통 앞쪽 끝에 있다고 가정 (위치 확인 필요!) -->
+  <xacro:property name="cam_x" value="${barrel_x + barrel_len/2}"/>
+  <xacro:property name="cam_y" value="0.0"/>
+  <xacro:property name="cam_z" value="${barrel_z}"/>
+  <xacro:property name="laser_dx" value="0.0"/>         <!-- 카메라 기준 레이저 위치 (앞, 왼쪽, 위) -->
+  <xacro:property name="laser_dy" value="0.0"/>
+  <xacro:property name="laser_dz" value="-0.025"/>      <!-- 가정: 카메라 아래 25 mm -->
+
+  <!-- 관절 한계 [rad]: "완성 후 확인"이라 넉넉한 가정값 -->
+  <xacro:property name="pan_lower" value="${-170*pi/180}"/>
+  <xacro:property name="pan_upper" value="${170*pi/180}"/>
+  <xacro:property name="tilt_lower" value="${-30*pi/180}"/>   <!-- 위로 30° -->
+  <xacro:property name="tilt_upper" value="${60*pi/180}"/>    <!-- 아래로 60° -->
+  <xacro:property name="joint_vel" value="3.0"/>              <!-- MX-106 무부하 45 rpm ≈ 4.7 rad/s 보다 낮게 -->
+  <xacro:property name="joint_effort" value="8.4"/>           <!-- MX-106 정지 토크 [N·m] -->
+
+  <!-- 카메라 (상표 없음 + 어안 렌즈, 화각 모름 → 보정으로 잴 예정. 시뮬용 가정값)
+       cam_model: pinhole(일반 카메라를 넓은 화각으로 근사, 기본) | wideangle(Gazebo 광각 카메라, 어안 왜곡 재현 — 실물 미검증) -->
+  <xacro:arg name="cam_model" default="pinhole"/>
+  <xacro:property name="cam_hfov" value="${110*pi/180}"/>
+  <xacro:property name="cam_width" value="1280"/>
+  <xacro:property name="cam_height" value="720"/>
+  <xacro:property name="cam_fps" value="30"/>
+
+  <xacro:macro name="turret" params="parent *origin">
+    <joint name="turret_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="turret_mount"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+
+    <!-- 장착부 + pan 모터 (상판 위에 서 있음) -->
+    <link name="turret_mount">
+      <visual>
+        <origin xyz="0 0 ${pan_axis_h/2}"/>
+        <geometry><box size="${dxl_d} ${dxl_w} ${pan_axis_h}"/></geometry>
+        <material name="dxl"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${pan_axis_h/2}"/>
+        <geometry><box size="${dxl_d} ${dxl_w} ${pan_axis_h}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 ${pan_axis_h/2}"/>
+        <mass value="${dxl_mass}"/>
+        <xacro:box_inertia m="${dxl_mass}" x="${dxl_d}" y="${dxl_w}" z="${pan_axis_h}"/>
+      </inertial>
+    </link>
+
+    <joint name="turret_pan_joint" type="revolute">
+      <parent link="turret_mount"/>
+      <child link="turret_pan_link"/>
+      <origin xyz="0 0 ${pan_axis_h}" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${pan_lower}" upper="${pan_upper}" velocity="${joint_vel}" effort="${joint_effort}"/>
+      <dynamics damping="0.05" friction="0.02"/>
+    </joint>
+
+    <!-- 브래킷 + tilt 모터 -->
+    <link name="turret_pan_link">
+      <visual>
+        <origin xyz="0 ${tilt_axis_y} ${tilt_axis_h/2}"/>
+        <geometry><box size="${dxl_d} ${dxl_w} ${tilt_axis_h}"/></geometry>
+        <material name="gray"/>
+      </visual>
+      <visual>
+        <origin xyz="0 ${tilt_axis_y - dxl_w/2 - 0.01} ${tilt_axis_h}"/>
+        <geometry><box size="${dxl_d} 0.02 ${dxl_h}"/></geometry>
+        <material name="dxl"/>
+      </visual>
+      <collision>
+        <origin xyz="0 ${tilt_axis_y} ${tilt_axis_h/2}"/>
+        <geometry><box size="${dxl_d} ${dxl_w} ${tilt_axis_h}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 ${tilt_axis_y} ${tilt_axis_h/2}"/>
+        <mass value="${dxl_mass + 0.08}"/>
+        <xacro:box_inertia m="${dxl_mass + 0.08}" x="${dxl_d}" y="${dxl_w}" z="${tilt_axis_h}"/>
+      </inertial>
+    </link>
+
+    <joint name="turret_tilt_joint" type="revolute">
+      <parent link="turret_pan_link"/>
+      <child link="turret_tilt_link"/>
+      <origin xyz="0 ${tilt_axis_y} ${tilt_axis_h}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="${tilt_lower}" upper="${tilt_upper}" velocity="${joint_vel}" effort="${joint_effort}"/>
+      <dynamics damping="0.05" friction="0.02"/>
+    </joint>
+
+    <!-- 원통 (터렛 본체). 원통 축 = 이 링크의 x축 (앞) -->
+    <link name="turret_tilt_link">
+      <visual>
+        <origin xyz="${barrel_x} 0 ${barrel_z}" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="${barrel_r}" length="${barrel_len}"/></geometry>
+        <material name="dark"/>
+      </visual>
+      <collision>
+        <origin xyz="${barrel_x} 0 ${barrel_z}" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="${barrel_r}" length="${barrel_len}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="${barrel_x} 0 ${barrel_z}" rpy="0 ${pi/2} 0"/>
+        <mass value="${barrel_mass}"/>
+        <xacro:cyl_inertia m="${barrel_mass}" r="${barrel_r}" h="${barrel_len}"/>
+      </inertial>
+    </link>
+
+    <!-- 카메라: camera_link는 x가 앞 (Gazebo 카메라는 이 방향을 봄) -->
+    <joint name="turret_camera_joint" type="fixed">
+      <parent link="turret_tilt_link"/>
+      <child link="turret_camera_link"/>
+      <origin xyz="${cam_x} ${cam_y} ${cam_z}" rpy="0 0 0"/>
+    </joint>
+    <link name="turret_camera_link">
+      <visual>
+        <origin xyz="0.005 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.012" length="0.01"/></geometry>
+        <material name="lens"/>
+      </visual>
+    </link>
+
+    <!-- 영상 좌표 약속 프레임: z 앞, x 오른쪽, y 아래 (OpenCV·camera_info가 쓰는 방향) -->
+    <joint name="turret_camera_optical_joint" type="fixed">
+      <parent link="turret_camera_link"/>
+      <child link="turret_camera_optical_frame"/>
+      <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+    <link name="turret_camera_optical_frame"/>
+
+    <!-- 레이저: x가 빔 방향. 카메라와 평행하다고 가정 (10_calib_laser.py가 실제 차이를 잼) -->
+    <joint name="turret_laser_joint" type="fixed">
+      <parent link="turret_camera_link"/>
+      <child link="turret_laser_link"/>
+      <origin xyz="${laser_dx} ${laser_dy} ${laser_dz}" rpy="0 0 0"/>
+    </joint>
+    <link name="turret_laser_link">
+      <visual>
+        <origin xyz="0.005 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.006" length="0.01"/></geometry>
+        <material name="red"/>
+      </visual>
+    </link>
+
+    <!-- Gazebo 카메라 (Gazebo Harmonic 형식). 영상 토픽: turret/image_raw (ros_gz_bridge로 ROS에 연결) -->
+    <gazebo reference="turret_camera_link">
+      <xacro:if value="${'$(arg cam_model)' == 'wideangle'}">
+        <!-- 어안 렌즈 재현 (equidistant 투영). ★ 실물 미검증: Gazebo에서 영상이 나오는지 먼저 확인 -->
+        <sensor name="turret_camera" type="wideanglecamera">
+          <camera>
+            <horizontal_fov>${cam_hfov}</horizontal_fov>
+            <image><width>${cam_width}</width><height>${cam_height}</height></image>
+            <clip><near>0.05</near><far>20.0</far></clip>
+            <optical_frame_id>turret_camera_optical_frame</optical_frame_id>
+            <lens>
+              <type>equidistant</type>
+              <scale_to_hfov>true</scale_to_hfov>
+              <cutoff_angle>${cam_hfov/2}</cutoff_angle>
+              <env_texture_size>512</env_texture_size>
+            </lens>
+          </camera>
+          <always_on>1</always_on>
+          <update_rate>${cam_fps}</update_rate>
+          <visualize>true</visualize>
+          <topic>turret/image_raw</topic>
+        </sensor>
+      </xacro:if>
+      <xacro:unless value="${'$(arg cam_model)' == 'wideangle'}">
+        <sensor name="turret_camera" type="camera">
+          <camera>
+            <horizontal_fov>${cam_hfov}</horizontal_fov>
+            <image><width>${cam_width}</width><height>${cam_height}</height></image>
+            <clip><near>0.05</near><far>20.0</far></clip>
+            <optical_frame_id>turret_camera_optical_frame</optical_frame_id>
+          </camera>
+          <always_on>1</always_on>
+          <update_rate>${cam_fps}</update_rate>
+          <visualize>true</visualize>
+          <topic>turret/image_raw</topic>
+        </sensor>
+      </xacro:unless>
+    </gazebo>
+  </xacro:macro>
+</robot>

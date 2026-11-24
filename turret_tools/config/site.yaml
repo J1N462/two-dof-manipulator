@@ -1,0 +1,12 @@
+# 현재 장소와 카메라 설정. 장소가 바뀌면 site_name만 바꾸면 됨 (데이터·결과가 장소별 폴더로 나뉨)
+site_name: lab_room1          # 예: lab_room1, demo_hall
+camera:
+  source: 0                   # 카메라 번호 또는 영상 파일 경로
+  width: 1280
+  height: 720
+  fps: 30
+paths:
+  dataset_raw: dataset/raw    # 촬영 원본 (장소/세션별)
+  dataset_yolo: dataset/yolo  # 학습용으로 정리된 데이터
+  models: models
+  results: results

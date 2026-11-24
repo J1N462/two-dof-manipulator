@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!--
+  전체 로봇 = 본체(임시, 팀 담당) + 터렛(내 담당)
+  xacro robot.urdf.xacro sim_mode:=mock
+  xacro robot.urdf.xacro sim_mode:=gazebo controllers_file:=/절대/경로/controllers.yaml [cam_model:=wideangle]
+  ※ gazebo 모드의 바퀴 구동(DiffDrive)은 시뮬에서 가짜 미션(5 m 왕복)을 돌리기 위한 것. 실물 미검증.
+-->
+<robot name="safety_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="sim_mode" default="mock"/>
+  <xacro:arg name="gz_plugin" default="gz_ros2_control/GazeboSimSystem"/>  <!-- Humble+Fortress면 ign_ros2_control/IgnitionSystem -->
+  <xacro:arg name="controllers_file" default=""/>
+
+  <xacro:include filename="common.xacro"/>
+  <xacro:include filename="robot_base_placeholder.xacro"/>
+  <xacro:include filename="turret.xacro"/>
+  <xacro:include filename="turret_ros2_control.xacro"/>
+
+  <!-- ===== 터렛 장착 위치 (base_link 기준, 추정값 — 실측으로 교체) ===== -->
+  <xacro:property name="mount_x" value="0.24"/>     <!-- 앞쪽 상판, 사진 1번의 터렛 위치 -->
+  <xacro:property name="mount_y" value="0.08"/>
+  <xacro:property name="mount_yaw" value="0.0"/>    <!-- pan 0°에서 원통이 +x(앞)를 봄. 뒤를 보게 달면 pi -->
+
+  <xacro:robot_base/>
+  <xacro:turret parent="base_link">
+    <origin xyz="${mount_x} ${mount_y} ${deck_top_z}" rpy="0 0 ${mount_yaw}"/>
+  </xacro:turret>
+  <xacro:turret_ros2_control sim_mode="$(arg sim_mode)" gz_plugin="$(arg gz_plugin)"/>
+
+  <xacro:if value="${'$(arg sim_mode)' == 'gazebo'}">
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(arg controllers_file)</parameters>
+      </plugin>
+      <!-- 본체 바퀴 구동: gz 토픽 cmd_vel / odom → ros_gz_bridge로 ROS에 연결 -->
+      <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+        <left_joint>left_wheel_joint</left_joint>
+        <right_joint>right_wheel_joint</right_joint>
+        <wheel_separation>${wheel_sep}</wheel_separation>
+        <wheel_radius>${wheel_r}</wheel_radius>
+        <topic>cmd_vel</topic>
+        <odom_topic>odom</odom_topic>
+        <frame_id>odom</frame_id>
+        <child_frame_id>base_footprint</child_frame_id>
+        <odom_publish_frequency>30</odom_publish_frequency>
+        <tf_topic>tf</tf_topic>
+      </plugin>
+      <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+        <joint_name>left_wheel_joint</joint_name>
+        <joint_name>right_wheel_joint</joint_name>
+      </plugin>
+    </gazebo>
+  </xacro:if>
+</robot>

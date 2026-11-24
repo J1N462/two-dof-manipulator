@@ -1,0 +1,80 @@
+# 터렛 구동 설정. 각도는 전부 도, 약속은 URDF와 같음: pan 왼쪽(반시계)+, tilt 아래+
+#
+# backend: dryrun(화면에만 출력) | serial(MCU 문자열) | ros2(팀 터렛 인터페이스 — 이번 프로젝트 기본 예정)
+#   팀 인터페이스 명세가 오면 ros2: 아래 값만 고치면 됨 (토픽, 메시지 형식, 단위, 부호, 영점, 관절 이름)
+#   ★ ros2 값은 지금 '가정값'. 명세와 다르면 바꾸기. 지원 형식은 turret_backend.py 맨 위 참고
+#
+# limits: '명령' 각도 한계. URDF 관절 한계(pan ±170, tilt -30~+60)보다 조금 안쪽으로
+# keepout: pan 방향별 tilt 상한 (원통이 상판·라이다에 닿지 않게). 다이나믹셀 보호용
+#   turret_description/tools/check_turret.py --write-keepout 이 계산한 값. 치수가 추정값이라
+#   CAD·실측으로 URDF를 고친 뒤 다시 계산해서 붙여 넣기
+#   ※ 하드웨어 담당이 다이나믹셀 자체 각도 제한도 걸어두면 이중 보호
+# settle: 이동 후 '도착' 판정. 피드백(실제 각도)이 있으면 tol_deg 안에 들어올 때까지(최대 timeout_s),
+#   없으면 fallback_s만큼 기다림
+backend: dryrun
+ros2:
+  node_name: turret_tools
+  joint_names: [turret_pan_joint, turret_tilt_joint]
+  command: {topic: /turret/joint_command, type: sensor_msgs/msg/JointState}
+  state: {topic: /joint_states, type: sensor_msgs/msg/JointState}
+  laser: {topic: /turret/laser, type: std_msgs/msg/Bool}
+  heartbeat: {topic: /turret/heartbeat, type: std_msgs/msg/Empty}
+  unit: rad
+  sign: {pan: 1, tilt: 1}
+  zero_deg: {pan: 0.0, tilt: 0.0}
+  move_time_s: 0.5
+serial: {port: /dev/ttyUSB0, baud: 115200, move_cmd: 'P{pan:.2f},T{tilt:.2f}
+
+    ', laser_on_cmd: 'L1
+
+    ', laser_off_cmd: 'L0
+
+    ', heartbeat_cmd: 'H
+
+    '}
+limits:
+  pan: [-170, 170]
+  tilt: [-30, 55]
+keepout:
+- pan_deg: [-170, -149]
+  max_tilt_deg: 20
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [-150, -147]
+  max_tilt_deg: 25
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [-148, 40]
+  max_tilt_deg: 35
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [39, 49]
+  max_tilt_deg: 40
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [48, 58]
+  max_tilt_deg: 45
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [57, 69]
+  max_tilt_deg: 50
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [68, 112]
+  max_tilt_deg: 55
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [111, 123]
+  max_tilt_deg: 50
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [122, 132]
+  max_tilt_deg: 45
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [131, 141]
+  max_tilt_deg: 40
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [140, 159]
+  max_tilt_deg: 35
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [158, 161]
+  max_tilt_deg: 25
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg: [160, 170]
+  max_tilt_deg: 20
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+settle: {timeout_s: 1.5, tol_deg: 0.3, extra_s: 0.1, fallback_s: 0.4}
+laser_safety: {max_tilt_for_laser_deg: 0.0, max_on_s: 1.0, require_no_person: true}
+servo: {gain: 0.6, max_step_deg: 5.0, tol_deg: 0.3, hold_frames: 5}

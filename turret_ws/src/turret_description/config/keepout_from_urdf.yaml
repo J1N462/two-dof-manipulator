@@ -1,0 +1,66 @@
+keepout:
+- pan_deg:
+  - -170
+  - -149
+  max_tilt_deg: 20
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - -150
+  - -147
+  max_tilt_deg: 25
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - -148
+  - 40
+  max_tilt_deg: 35
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 39
+  - 49
+  max_tilt_deg: 40
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 48
+  - 58
+  max_tilt_deg: 45
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 57
+  - 69
+  max_tilt_deg: 50
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 68
+  - 112
+  max_tilt_deg: 55
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 111
+  - 123
+  max_tilt_deg: 50
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 122
+  - 132
+  max_tilt_deg: 45
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 131
+  - 141
+  max_tilt_deg: 40
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 140
+  - 159
+  max_tilt_deg: 35
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 158
+  - 161
+  max_tilt_deg: 25
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+- pan_deg:
+  - 160
+  - 170
+  max_tilt_deg: 20
+  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산

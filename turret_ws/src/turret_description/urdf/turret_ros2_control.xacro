@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!--
+  터렛 관절 2개의 ros2_control 설정.
+  sim_mode: mock(가짜 하드웨어, RViz 연습) | gazebo | real
+  real: 하드웨어 담당이 만들 '추상화 인터페이스'가 정해지면 그에 맞는 플러그인으로 교체.
+        (참고: 다이나믹셀을 직접 쓴다면 ROBOTIS의 ros2_control용 하드웨어 인터페이스를 쓸 수 있음. 프로토콜 버전 확인 필요)
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="turret_ros2_control" params="sim_mode gz_plugin">
+    <ros2_control name="TurretSystem" type="system">
+      <hardware>
+        <xacro:if value="${sim_mode == 'mock'}">
+          <plugin>mock_components/GenericSystem</plugin>
+          <param name="calculate_dynamics">true</param>
+        </xacro:if>
+        <xacro:if value="${sim_mode == 'gazebo'}">
+          <plugin>${gz_plugin}</plugin>
+        </xacro:if>
+        <xacro:if value="${sim_mode == 'real'}">
+          <plugin>TODO_hardware_interface_from_hw_team</plugin>
+        </xacro:if>
+      </hardware>
+      <xacro:macro name="turret_joint" params="name lo hi">
+        <joint name="${name}">
+          <command_interface name="position">
+            <param name="min">${lo}</param>
+            <param name="max">${hi}</param>
+          </command_interface>
+          <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+          <state_interface name="velocity"/>
+        </joint>
+      </xacro:macro>
+      <xacro:turret_joint name="turret_pan_joint" lo="${pan_lower}" hi="${pan_upper}"/>
+      <xacro:turret_joint name="turret_tilt_joint" lo="${tilt_lower}" hi="${tilt_upper}"/>
+    </ros2_control>
+  </xacro:macro>
+</robot>

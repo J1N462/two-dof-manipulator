@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>turret_description</name>
+  <version>0.2.0</version>
+  <description>2차사고 방지 로봇 터렛 URDF (사진 기반 추정 치수, CAD·실측으로 교체 예정), Gazebo용 불 판 모델</description>
+  <maintainer email="todo@example.com">jina</maintainer>
+  <license>TODO</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher_gui</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <!-- gazebo 모드에서만 필요 (Jazzy + Harmonic): ros_gz_sim, gz_ros2_control, ros2_controllers -->
+  <exec_depend>ros_gz_sim</exec_depend>
+  <exec_depend>gz_ros2_control</exec_depend>
+  <exec_depend>ros2_controllers</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

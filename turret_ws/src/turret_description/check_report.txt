@@ -1,0 +1,62 @@
+① 좌표계 트리
+   base_footprint
+     base_link  (fixed: base_footprint_joint)
+       left_wheel  (continuous: left_wheel_joint)
+       right_wheel  (continuous: right_wheel_joint)
+       caster_left  (fixed: caster_left_joint)
+       caster_right  (fixed: caster_right_joint)
+       lidar_link  (fixed: lidar_joint)
+       imu_link  (fixed: imu_joint)
+       turret_mount  (fixed: turret_mount_joint)
+         turret_pan_link  (revolute: turret_pan_joint)
+           turret_tilt_link  (revolute: turret_tilt_joint)
+             turret_camera_link  (fixed: turret_camera_joint)
+               turret_camera_optical_frame  (fixed: turret_camera_optical_joint)
+               turret_laser_link  (fixed: turret_laser_joint)
+   pan 한계 -170° ~ +170°, tilt 한계 -30° ~ +60° (+ = 아래)
+
+② 방향 약속 점검
+   pan +0.3 rad → 카메라가 왼쪽(반시계)으로 돎: OK
+   tilt +0.3 rad → 카메라가 아래를 봄: OK
+   camera_optical_frame: z 앞 True, x 오른쪽 True, y 아래 True → OK
+
+③ 높이 (바닥 기준, pan·tilt 0°)
+   카메라 0.530 m, 레이저 0.505 m, 카메라 위치 x +0.480 y +0.080 (base_footprint 기준)
+
+④ 판에 붙인 불 모형 조준 (조준점 높이 0.20 m). 방향 = 로봇 기준 (0° 앞, 90° 왼쪽, 180° 뒤)
+      거리 |      0° 방향 tilt |     90° 방향 tilt |    180° 방향 tilt
+   0.50m |          +32.0° |          +32.0° |     +32.0° 몸체가림
+   0.75m |          +22.3° |          +22.3° |          +22.3°
+   1.00m |          +17.1° |          +17.1° |          +17.1°
+   1.50m |          +11.5° |          +11.5° |          +11.5°
+   2.00m |           +8.7° |           +8.7° |           +8.7°
+   3.00m |           +5.8° |           +5.8° |           +5.8°
+   → 몸체에 안 가리는 목표 중 가장 많이 숙여야 하는 각도: 약 32° 아래
+   → '몸체가림'은 레이저 빔이 로봇 차체를 지나가야 하는 경우: 그 방향·거리의 불은 못 맞힘
+
+⑤ 간섭 (원통 반지름까지 고려)
+   상판: 원통이 상판 위를 향할 때 tilt 41° 이상 숙이면 닿음 (가장 깊은 경우 pan -170°, tilt 55°에서 5.4 cm 겹침)
+         → 상판 쪽으로 숙일 때는 소프트웨어로 tilt 상한을 따로 둬야 함 (상판 밖을 볼 때는 문제 없음)
+   라이다: 닿을 수 있음 — pan -170°~-155°, +165°~+170° 방향에서 tilt +26° 이상 숙일 때 (최대 7.1 cm 겹침)
+         → 그 방향에서는 tilt 상한을 +25°로 제한 (1 m 이상 떨어진 불은 그 안에서 겨눌 수 있음)
+
+⑤-2 금지 구역 (여유 1 cm, pan 1°·tilt 1° 간격으로 검사, tilt 상한은 5° 단위로 내림)
+   pan -170° ~ -149°: tilt 상한 +20°
+   pan -150° ~ -147°: tilt 상한 +25°
+   pan -148° ~ +40°: tilt 상한 +35°
+   pan +39° ~ +49°: tilt 상한 +40°
+   pan +48° ~ +58°: tilt 상한 +45°
+   pan +57° ~ +69°: tilt 상한 +50°
+   pan +68° ~ +112°: tilt 상한 +55°
+   pan +111° ~ +123°: tilt 상한 +50°
+   pan +122° ~ +132°: tilt 상한 +45°
+   pan +131° ~ +141°: tilt 상한 +40°
+   pan +140° ~ +159°: tilt 상한 +35°
+   pan +158° ~ +161°: tilt 상한 +25°
+   pan +160° ~ +170°: tilt 상한 +20°
+   → 저장: config/keepout_from_urdf.yaml
+
+⑥ 라이다 가림: 터렛 기둥이 라이다 스캔 평면 높이에 있음 → 방향 +5° 쪽 약 12° 가림
+   → Nav2 담당에게 알려서 그 각도를 라이다 필터로 빼거나 장착 높이를 조정
+
+결과: 방향 약속 모두 OK | 치수는 추정값이므로 실측 후 다시 실행

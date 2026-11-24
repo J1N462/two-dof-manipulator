@@ -1,0 +1,7 @@
+dataset/
+models/
+results/
+calib_images/
+__pycache__/
+*.pyc
+config/turret_calib_simulated.yaml
