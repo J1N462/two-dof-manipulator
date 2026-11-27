@@ -20,7 +20,7 @@
 |---|---|
 | `mock` | 하드웨어 없이. 명령을 흉내 모델(지연 `motion.delay_s` + 축별 최대 속도 `motion.max_vel_deg_s`)로 움직인 값을 상태로 돌려줌 |
 | `sim` | Gazebo의 `/turret_position_controller/commands`로 보냄. 목표를 흉내 모델로 다듬어 보내므로 모터 속도·지연이 시뮬에도 반영됨. 피드백은 `/joint_states` |
-| `team` | 팀 터렛 인터페이스. **10단계에서 구현** (명세 대기). turret_tools `turret.yaml`의 `ros2:`(단위·부호·영점·관절 이름)와 같은 방식 |
+| `team` | 팀 터렛 인터페이스. turret_tools `turret.yaml`의 `ros2:`(토픽·메시지 형식·단위·부호·영점·관절 이름)를 그대로 읽고 turret_tools `Ros2Backend`와 같은 방식으로 보냄. `turret_calib.yaml`(09)이 있으면 보정을 앞뒤로. 레이저 Bool, 하트비트 Empty 10 Hz. **가정값으로 만든 틀, 실물 미검증** |
 
 ## 안전 관련 동작
 
@@ -63,3 +63,11 @@ ros2 topic echo /turret/status
 
 sim 단계별 시각 (pan 0→40°): 드라이버 목표 출발 139 ms → gz 관절 출발 159 ms → 목표 도달 475 ms → gz 관절 도달 495 ms.
 (gz_ros2_control `position_proportional_gain`이 기본 0.1일 때는 gz 관절이 목표보다 약 360 ms 늦었음 → `turret_description/config/controllers.yaml`에서 1.0으로)
+
+### team backend 시험 (10단계, 2026-11-27, 가짜 팀 노드)
+
+turret.yaml `ros2:`를 일부러 다르게(단위 deg, pan 부호 −1, 영점 pan 180°/tilt −5°, JointTrajectory, 관절 이름 team_pan/team_tilt)
++ turret_calib.yaml(pan 배율 0.97, 영점 2°)로 놓고, 명령을 그대로 상태로 돌려주는 가짜 팀 노드와 연결:
+- 실제 pan 20°, tilt 10° → 팀 쪽 값 [161.443, 5.0] (계산과 같음) → 피드백 → 실제 20.000°, 10.000°
+- 팀 레이저 토픽 false → (안전 노드 이름으로 요청) true, 종료 때 false. 하트비트 10.4 Hz
+- 팀 명세가 오면: turret.yaml `ros2:`만 고치고 이 시험을 다시 (지원 형식 밖이면 `driver_node.team_send`에 추가)

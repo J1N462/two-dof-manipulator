@@ -18,3 +18,4 @@ turret_driver:
     mock.start_deg: [0.0, 0.0]
     sim.command_topic: /turret_position_controller/commands
     sim.state_topic: /joint_states
+    team.heartbeat_hz: 10.0         # 팀 펌웨어 워치독용 하트비트 (가정값)

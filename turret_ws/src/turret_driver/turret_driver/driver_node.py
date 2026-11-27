@@ -10,7 +10,10 @@ backend (파라미터)
   mock : 하드웨어 없이. 명령을 MotionModel(지연 + 최대 속도)로 흉내 낸 값을 상태로 돌려줌
   sim  : Gazebo의 ros2_control 위치 컨트롤러로 보냄. 피드백은 /joint_states. 목표를 MotionModel로 다듬어 보냄
          (gz 위치 인터페이스는 명령 값으로 바로 가므로, 모터 속도·지연을 여기서 흉내 냄)
-  team : 팀 터렛 인터페이스 (10단계에서 구현. turret_tools/config/turret.yaml ros2: 항목과 같은 방식)
+  team : 팀 터렛 인터페이스. turret_tools/config/turret.yaml ros2: (토픽·메시지 형식·단위·부호·영점·관절 이름)를 그대로 읽고
+         turret_tools turret_backend.Ros2Backend 와 같은 방식으로 보냄 (JointState | Float64MultiArray | JointTrajectory).
+         turret_calib.yaml(09)이 있으면 실제 각 ↔ 명령 각 보정을 앞뒤로 적용. 레이저 Bool, 하트비트 Empty(팀 워치독용).
+         ★ 명세가 오기 전의 가정값으로 만든 틀 — 실물 미검증
 
 관절 한계·금지 구역은 turret_tools/config/turret.yaml 의 limits·keepout 을 여기서 한 번 더 적용.
 명령이 끊기거나(cmd_timeout_s) 레이저 요청이 끊기면(laser_request_timeout_s) 레이저 OFF.
@@ -25,9 +28,10 @@ from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Bool, Float64MultiArray
+from std_msgs.msg import Bool, Empty, Float64MultiArray
 from turret_interfaces.msg import TurretCommand, TurretStatus
 
+from .calib import TurretCalib
 from .core import LaserGate, Limits, MotionModel, publishers_allowed
 from .tools_path import find_turret_tools, import_tools_module, load_tools_yaml
 
@@ -46,6 +50,7 @@ PARAMS = {
     "mock.start_deg": [0.0, 0.0],
     "sim.command_topic": "/turret_position_controller/commands",
     "sim.state_topic": "/joint_states",
+    "team.heartbeat_hz": 10.0,
 }
 
 
@@ -94,7 +99,7 @@ class TurretDriver(Node):
             self.pub_sim = self.create_publisher(Float64MultiArray, P("sim.command_topic"), 10)
             self.create_subscription(JointState, P("sim.state_topic"), self.on_sim_js, 20)
         elif self.backend == "team":
-            raise NotImplementedError("team backend는 10단계에서 구현 (팀 인터페이스 명세 대기)")
+            self.setup_team(tcfg, tb, tools, P("team.heartbeat_hz"))
         elif self.backend != "mock":
             raise ValueError(f"backend는 mock | sim | team: {self.backend}")
 
@@ -157,12 +162,20 @@ class TurretDriver(Node):
                 self.last_feedback_t = now
             elif self.backend == "sim" and self.target is not None:
                 self.pub_sim.publish(Float64MultiArray(data=[math.radians(setpoint[0]), math.radians(setpoint[1])]))
+        if self.backend == "team" and self.target is not None:
+            self.team_send(self.target)            # 팀 쪽 모터가 스스로 움직임 → 흉내 모델 없이 목표를 그대로
 
         on, reason = self.gate.decide(now, self.req, self.last_req_t, self.last_cmd_t, self.last_feedback_t, self.pub_ok)
         if on != self.laser_on:
             self.get_logger().info("레이저 ON" if on else f"레이저 OFF ({reason})")
         self.laser_on, self.off_reason = on, reason
         self.pub_laser.publish(Bool(data=on))
+        if self.backend == "team":
+            if self.team_laser is not None:
+                self.team_laser.publish(Bool(data=on))
+            if self.team_hb is not None and now - self.t_hb >= self.hb_period:
+                self.team_hb.publish(Empty())
+                self.t_hb = now
 
         if self.actual is not None:
             js = JointState()
@@ -192,6 +205,60 @@ class TurretDriver(Node):
     def laser_off_now(self):
         self.laser_on = False
         self.pub_laser.publish(Bool(data=False))
+        if self.backend == "team" and self.team_laser is not None:
+            self.team_laser.publish(Bool(data=False))
+
+    # ── team backend
+    def setup_team(self, tcfg, tb, tools, hb_hz):
+        from sensor_msgs.msg import JointState as JS
+        from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
+        self.r = tcfg["ros2"]
+        self.tb = tb
+        self.calib = TurretCalib.from_tools(tools)
+        self.team_types = {"sensor_msgs/msg/JointState": JS, "std_msgs/msg/Float64MultiArray": Float64MultiArray,
+                           "trajectory_msgs/msg/JointTrajectory": JointTrajectory}
+        self.JTP = JointTrajectoryPoint
+        ctype = self.r["command"]["type"]
+        if ctype not in self.team_types:
+            raise ValueError(f"지원하지 않는 명령 메시지 형식: {ctype}")
+        self.team_cmd = self.create_publisher(self.team_types[ctype], self.r["command"]["topic"], 10)
+        self.team_laser = self.create_publisher(Bool, self.r["laser"]["topic"], 10) if self.r.get("laser") else None
+        self.team_hb = self.create_publisher(Empty, self.r["heartbeat"]["topic"], 10) if self.r.get("heartbeat") else None
+        self.hb_period, self.t_hb = 1.0 / hb_hz, 0.0
+        if self.r.get("state"):
+            self.create_subscription(JS, self.r["state"]["topic"], self.on_team_state, 20)
+        self.get_logger().info(f"team: 명령 {self.r['command']['topic']} ({ctype}), 상태 {self.r.get('state', {}).get('topic')}, "
+                               f"단위 {self.r['unit']}, 부호 {self.r['sign']}, 영점 {self.r['zero_deg']}, "
+                               f"터렛 보정 {'있음' if self.calib.present else '없음 (turret_calib.yaml)'} — 가정값, 실물 미검증")
+
+    def team_send(self, target):
+        cmd = (self.calib.actual_to_cmd("pan", target[0]), self.calib.actual_to_cmd("tilt", target[1]))
+        vals = [float(v) for v in self.tb.to_interface_values(cmd[0], cmd[1], self.r)]
+        ctype, names = self.r["command"]["type"], list(self.r["joint_names"])
+        if ctype == "sensor_msgs/msg/JointState":
+            m = self.team_types[ctype]()
+            m.header.stamp = self.get_clock().now().to_msg()
+            m.name, m.position = names, vals
+        elif ctype == "std_msgs/msg/Float64MultiArray":
+            m = Float64MultiArray(data=vals)
+        else:
+            m = self.team_types[ctype]()
+            m.joint_names = names
+            p = self.JTP()
+            p.positions = vals
+            t = float(self.r.get("move_time_s", 0.5))
+            p.time_from_start.sec, p.time_from_start.nanosec = int(t), int((t % 1) * 1e9)
+            m.points = [p]
+        self.team_cmd.publish(m)
+
+    def on_team_state(self, m):
+        try:
+            vals = [m.position[list(m.name).index(n)] for n in self.r["joint_names"]]
+        except ValueError:
+            return
+        cmd = self.tb.from_interface_values(vals, self.r)
+        self.actual = (self.calib.cmd_to_actual("pan", cmd[0]), self.calib.cmd_to_actual("tilt", cmd[1]))
+        self.last_feedback_t = self.now()
 
 
 def main():

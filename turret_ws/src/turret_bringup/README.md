@@ -1,6 +1,6 @@
 # turret_bringup — 실행 파일 모음
 
-지금은 Gazebo 시뮬(`sim.launch.py`)과 확인용 월드(`turret_check.sdf`)만 있다. 실물용 launch는 팀 터렛 인터페이스가 정해진 뒤 추가.
+Gazebo 시뮬 `sim.launch.py`와 실물 `real.launch.py`(팀 인터페이스·카메라가 떠 있어야 함, **실물 미검증**).
 
 ## 빌드
 
