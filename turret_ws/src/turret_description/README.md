@@ -32,6 +32,9 @@ python3 tools/preview.py --pan 30 --tilt 20 --out p.png [--turret-only]         
 - `use_meshes` (기본 `true`): `false`면 시각 모양을 부품별 단순 상자(캔은 원기둥)로 그린다. 크기는 충돌 상자와 같다.
   충돌 모양(collision)은 어느 쪽이든 같은 상자라서 점검·시뮬 결과는 같다.
 - `preview.py`는 STL을 직접 읽으므로 메시가 있어야 한다.
+- **RViz(Jazzy, rviz_default_plugins 14.1)는 한 링크 안의 visual에 모두 같은 색을 칠한다** (링크의 첫 visual 색).
+  그래서 `turret_tilt_link`가 메시 모드에서는 파랑(카메라 색) 한 가지, `use_meshes:=false`에서는 검정(모터 색) 한 가지로 보인다.
+  URDF의 색은 맞게 들어 있다 (urdfdom으로 visual별 색 확인). visual마다 색을 직접 적거나 재질 이름을 다르게 해도 같았다 (2026-11-27 실험).
 
 ## CAD가 바뀌었을 때
 

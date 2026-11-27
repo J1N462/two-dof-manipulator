@@ -32,9 +32,13 @@ ros2 launch turret_bringup sim.launch.py headless:=true rviz:=false   # 화면 �
 손으로 움직여 보기:
 
 ```bash
-ros2 topic pub --once /turret_position_controller/commands std_msgs/msg/Float64MultiArray "{data: [0.0, 0.2775]}"   # 정후방 판 (tilt 15.9°)
+ros2 topic pub --once /turret_position_controller/commands std_msgs/msg/Float64MultiArray "{data: [0.0, 0.1853]}"   # 카메라 가운데에 정후방 판 (tilt 10.62°)
+ros2 topic pub --once /turret_position_controller/commands std_msgs/msg/Float64MultiArray "{data: [0.0, 0.2775]}"   # 레이저가 정후방 판 중심을 겨눔 (tilt 15.9°)
 ros2 topic pub --times 30 -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2}}"
 ```
+
+레이저(발사점)가 카메라보다 약 15 cm 위에 있어서, 레이저가 판을 겨누는 각도(15.9°)에서는 카메라 화면에서 판이 가운데보다
+약 46 px 위에 보인다 (계산 (640, 314) px, 시뮬 영상 실측 (635~639, 310~314) px, 2026-11-27).
 
 ## 파일
 
