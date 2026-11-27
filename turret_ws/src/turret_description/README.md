@@ -6,13 +6,15 @@
 **발사 장치는 레이저로 확정** (2026-11-27). CAD의 캔(`dummy_spray`)과 AX-12 누름 서보는 모양만 있는 더미다.
 안전 인터록·조준(직선 빔)·레이저 보정은 레이저 기준이다. **레이저 모듈 위치는 아직 모름 → 하드웨어 담당 확인 필요** (아래 "발사점").
 
-![tilt 24°](turret_preview_tilt24.png)
+모델 그림은 저장소에 없다 (CAD 메시가 보이므로). 메시가 있으면 로컬에서 `tools/preview.py`로 생성:
+`python3 tools/preview.py --tilt 16 --turret-only --out turret_preview_tilt16.png`
 
 ## 저장소에 없는 것 (비공개)
 
 | 파일 | 이유 | 만드는 법 |
 |---|---|---|
 | `meshes/*.stl` | 하드웨어 담당 CAD에서 나온 메시 | 최종 STEP이 있으면 `tools/cad_to_urdf.py`로 생성 (아래 "CAD가 바뀌었을 때"). **없으면 `use_meshes:=false`로 실행** |
+| `turret_preview*.png` | CAD 메시가 보이는 그림 | 메시가 있으면 `python3 tools/preview.py ... --out turret_preview_<이름>.png` |
 | `models/fire_board/materials/textures/fire_board.png` | 불 그림(AI 생성)이 비공개 | `turret_tools/assets/emoji/fire.png`를 넣은 뒤 `python3 tools/make_fire_texture.py` (아래 "불 판") |
 
 CAD 원본(`~/dev/capstone/cad/spray_turret.step`, Fusion 원본 `spray_turret.f3z`)도 저장소에 없다.
@@ -79,7 +81,7 @@ AX-12(캔 누름)는 관절로 넣지 않았다. 숙여지는 부분의 일부�
 |---|---|
 | pan (`turret_pan_joint`) | + = 위에서 볼 때 반시계 = 왼쪽으로 돎 |
 | tilt (`turret_tilt_joint`) | + = 아래로 숙임 |
-| pan 0°·tilt 0° | CAD에 그려진 자세 (카메라가 수평으로 앞을 봄) |
+| pan 0°·tilt 0° | CAD에 그려진 자세 = 캔이 세워진 ㅗ 자세. 카메라·발사점이 수평으로 **로봇 후방**을 봄 (`mount_yaw = pi`, 하드웨어 담당 확인 2026-11-27) |
 | 카메라 광학 프레임 | `turret_camera_optical_frame`: z 앞, x 오른쪽, y 아래 |
 | 발사점 | `turret_laser_link`: x = 빔 방향 |
 
@@ -87,17 +89,23 @@ AX-12(캔 누름)는 관절로 넣지 않았다. 숙여지는 부분의 일부�
 
 ## 관절 한계와 금지 구역
 
-메시끼리의 간섭으로 계산 (0.5 mm보다 가까우면 닿음, 5° 여유).
+**pan 0° = 로봇 후방** (하드웨어 담당 확인 2026-11-27). 한계는 하드웨어 가동 범위를 쓴다.
 
-| 무엇과 닿나 | 닿는 각도 | 처리 |
+| 구분 | pan | tilt (+ = 아래) | 어디에 |
+|---|---|---|---|
+| URDF 관절 한계 (하드웨어 가동 범위) | ±45° | −90° ~ +20° | `urdf/turret.xacro` |
+| 명령 한계 (1° 안쪽, 위로는 −30°로 묶음) | ±44° | −30° ~ +19° | turret_tools `config/turret.yaml` `limits` |
+| 금지 구역 | **없음** | — | `turret.yaml` `keepout: []` |
+
+CAD 메시 간섭(0.5 mm보다 가까우면 닿음)은 교차 확인용이다. 하드웨어 범위가 그 안쪽이라 지금은 금지 구역이 필요 없다.
+
+| 무엇과 닿나 (CAD) | 닿는 각도 | 하드웨어 범위와 비교 |
 |---|---|---|
-| tilt 쪽 부품 ↔ neck_mount (pan과 무관) | 아래로 +34°, 위로 −83° | URDF tilt 한계 **−78° ~ +29°** |
-| spray_mount·캔 아래 ↔ pan 모터 (앞쪽 pan ±55°에서만) | +29° ~ +34° | 금지 구역 tilt 상한 24~28° (`config/keepout_self_cad.yaml`) |
-| 상판·라이다 (본체 임시 모델) | tilt 범위 안에서는 안 닿음 | — |
+| tilt 쪽 부품 ↔ neck_mount (pan과 무관) | 아래로 +34°, 위로 −83° | 아래 +20°는 안쪽. 위 −90°는 CAD상 −83°에서 0.4 mm 간격이지만 실물 사진에서 −90° 자세 확인 |
+| spray_mount·캔 아래 ↔ pan 모터 (pan ±55° 안에서) | +29° ~ +34° | +20°보다 큼 → 해당 없음 (`config/keepout_self_cad.yaml`는 참고로 남김) |
+| 상판·라이다 (본체 임시 모델) | 범위 안에서는 안 닿음 | 본체 URDF가 오면 `check_turret.py`로 다시 계산 |
 
-pan 모터 몸통이 pan 축보다 앞쪽으로 50 mm 치우쳐 있어서 앞쪽을 볼 때만 일찍 걸린다.
-**CAD에 그려진 자세가 실제 pan 0°라고 가정**했다. 다르면 금지 구역 방향이 돌아간다.
-turret_tools `turret.yaml`의 명령 한계는 tilt −30° ~ +27°.
+**조준 가능 방향은 로봇 후방 ±44°뿐이다.** 옆(90°)은 카메라 화각으로 발견만 할 수 있고 조준은 못 한다.
 
 ## 불 판 (`models/fire_board/`)
 
@@ -107,8 +115,8 @@ turret_tools `turret.yaml`의 명령 한계는 tilt −30° ~ +27°.
 - 그림 = `turret_tools/assets/emoji/fire.png` (AI로 생성한 불 그림). 그림에서 투명하지 않은 부분(alpha > 16)의
   높이가 0.15 m가 되게 판 가운데에 붙임. 지금 그림 기준 가로 약 0.126 m
 - 텍스처 `materials/textures/fire_board.png`: 500 × 600 px, 1 px = 0.5 mm (그림 252 × 300 px)
-- **불 판은 로봇 경로에서 1.25 m (최소 1.0 m) 떨어뜨린다.** 판 중심 0.20 m를 겨누려면 1.0 m에서 tilt 약 +23.6°,
-  1.25 m에서 약 +19.0°가 필요하다. 0.75 m는 +31.2°로 tilt 한계(+29°)를 넘고, 1.0 m는 앞쪽 금지 구역(24~25°)에 가까워 아슬아슬하다
+- **불 판은 로봇에서 1.5 m 이상, 후방 ±44° 안에 둔다.** 판 중심 0.20 m를 겨누려면 1.5 m에서 tilt 약 +15.9°,
+  1.25 m에서 +19.0°(명령 한계 +19°와 같아 여유 없음), 1.0 m에서 +23.6°(한계 넘음)가 필요하다
   (`check_report.txt` ⑤). `check_turret.py`의 기본 `--aim-h`는 0.20 그대로
 - 실제 판을 만들면 크기·중심 높이를 재서 `model.sdf`, turret_tools `fire_model.yaml`의 `fire_model_height_m`,
   `check_turret.py --aim-h`에 반영
@@ -157,14 +165,20 @@ Gazebo에서 메시가 안 보이면 `package://` 경로를 못 찾은 것: `exp
 - STEP과 교차 검증: URDF 순기구학으로 조립한 메시가 STEP 배치와 0.001 mm 이내로 일치
 - (2026-11-27 합치기) 발사 장치 레이저 확정, 메시 비공개 + `use_meshes` 인자, `requirements-cad.txt`,
   불 판 텍스처를 AI 불 그림으로 (`make_fire_texture.py`), CMake는 `meshes/`가 있을 때만 설치
+- (2026-11-27 영점·범위) pan 0° = 로봇 후방(`mount_yaw = pi`), 관절 한계를 하드웨어 가동 범위(pan ±45°, tilt −90~+20°)로,
+  금지 구역 없음, `check_turret.py` 조준 풀이를 장착 방향 기준으로. 미리보기 그림은 저장소에서 뺌
 
 ## 점검 결과 요약 (`check_report.txt`)
 
 - 방향 약속 전부 OK
 - 높이 (본체 임시 모델 기준): tilt 축 0.41 m, 카메라 0.47 m, 발사점 0.62 m. 발사점(가정 위치)이 카메라보다 15 cm 위라 시차가 큼 → 10번 레이저 보정으로 처리
-- 판 중심 0.20 m일 때: 1.0 m는 tilt 약 24°로 맞힘. **0.75 m는 31°가 필요해 관절 한계를 넘음**. 앞쪽은 금지 구역(24~25°)이라 1.0 m가 아슬아슬 → 불 판은 경로에서 1.25 m
-- 정후방 ±10°는 pan 한계(±170°) 밖
-- pan 모터가 라이다 스캔 평면을 약 11° 가림 → 내비게이션 담당에게 알림
+- 금지 구역 없음 (하드웨어 tilt 한계 +20°가 CAD 간섭 각도보다 안쪽)
+- 판 중심 0.20 m일 때 필요한 tilt: 1.0 m +23.6°(한계밖), 1.25 m +19.0°, 1.5 m +15.9°, 2.0 m +11.9°, 3.0 m +8.0°
+  → 불 판은 1.5 m 이상
+- 조준 가능 방향: 로봇 기준 후방 ±44° (명령 한계). 표의 90°와 225°는 pan 한계 밖
+  (정확히 ±45°는 경계: 레이저가 0.7 mm 옆에 있어 135°는 pan −44.97°, 225°는 +45.03° → 명령 한계 ±44°라 둘 다 실제로는 불가)
+- 0.5 m 후방은 빔이 차체를 지나감(가림)
+- pan 모터가 라이다 스캔 평면을 약 13° 가림 (방향 +7° 쪽) → 내비게이션 담당에게 알림
 
 ## 가정·미검증
 

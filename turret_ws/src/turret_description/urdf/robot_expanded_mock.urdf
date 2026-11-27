@@ -32,7 +32,7 @@
   </material>
   <!-- +29°: neck_mount에 +34°에서 닿음, 여유 5° (아래로). pan별 추가 제한은 config/keepout_self_cad.yaml -->
   <!-- MX-106 정지 토크 [N·m] -->
-  <!-- pan 0°에서 원통이 +x(앞)를 봄. 뒤를 보게 달면 pi -->
+  <!-- pan 0° = 로봇 후방 (하드웨어 담당 확인 2026-11-27) -->
   <link name="base_footprint"/>
   <joint name="base_footprint_joint" type="fixed">
     <parent link="base_footprint"/>
@@ -180,7 +180,7 @@
   <joint name="turret_mount_joint" type="fixed">
     <parent link="base_link"/>
     <child link="turret_mount"/>
-    <origin rpy="0 0 0.0" xyz="0.24 0.08 0.2"/>
+    <origin rpy="0 0 3.141592653589793" xyz="0.24 0.08 0.2"/>
   </joint>
   <!-- pan 모터. 원점 = pan 축 위, 모터 바닥면 (상판 윗면에 놓인다고 가정) -->
   <link name="turret_mount">
@@ -208,7 +208,7 @@
     <child link="turret_pan_link"/>
     <origin rpy="0 0 0" xyz="0 0 0.0553"/>
     <axis xyz="0 0 1"/>
-    <limit effort="8.4" lower="-2.9670597283903604" upper="2.9670597283903604" velocity="3.0"/>
+    <limit effort="8.4" lower="-0.7853981633974483" upper="0.7853981633974483" velocity="3.0"/>
     <dynamics damping="0.05" friction="0.02"/>
   </joint>
   <!-- neck_mount. 원점 = pan 혼 윗면 중심 -->
@@ -237,7 +237,7 @@
     <child link="turret_tilt_link"/>
     <origin rpy="0 0 0" xyz="0 0 0.0345"/>
     <axis xyz="0 1 0"/>
-    <limit effort="8.4" lower="-1.36136" upper="0.50615" velocity="3.0"/>
+    <limit effort="8.4" lower="-1.5707963267948966" upper="0.3490658503988659" velocity="3.0"/>
     <dynamics damping="0.05" friction="0.02"/>
   </joint>
   <!-- 숙여지는 부분 전체. 원점 = tilt 축 위, pan 축 바로 위 -->
@@ -401,8 +401,8 @@
     </hardware>
     <joint name="turret_pan_joint">
       <command_interface name="position">
-        <param name="min">-2.9670597283903604</param>
-        <param name="max">2.9670597283903604</param>
+        <param name="min">-0.7853981633974483</param>
+        <param name="max">0.7853981633974483</param>
       </command_interface>
       <state_interface name="position">
         <param name="initial_value">0.0</param>
@@ -411,8 +411,8 @@
     </joint>
     <joint name="turret_tilt_joint">
       <command_interface name="position">
-        <param name="min">-1.36136</param>
-        <param name="max">0.50615</param>
+        <param name="min">-1.5707963267948966</param>
+        <param name="max">0.3490658503988659</param>
       </command_interface>
       <state_interface name="position">
         <param name="initial_value">0.0</param>

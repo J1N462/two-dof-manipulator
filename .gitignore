@@ -31,3 +31,6 @@ turret_ws/src/turret_description/models/fire_board/materials/textures/fire_board
 
 # CAD 메시(하드웨어 담당 CAD에서 생성, 비공개). 최종 STEP이 있으면 tools/cad_to_urdf.py로 다시 생성
 turret_ws/src/turret_description/meshes/
+
+# 모델 미리보기 그림(CAD 메시가 보임). 로컬에서 tools/preview.py로 생성
+turret_ws/src/turret_description/turret_preview*.png
