@@ -1,0 +1,20 @@
+# turret_driver 파라미터. 관절 한계·금지 구역은 여기 없음 → turret_tools/config/turret.yaml (limits, keepout)
+turret_driver:
+  ros__parameters:
+    backend: mock                 # mock | sim | team (launch 인자로 덮어씀)
+    turret_tools_dir: ""          # 비우면 자동으로 찾음 (turret_ws 옆의 turret_tools, 또는 TURRET_TOOLS_DIR)
+    rate_hz: 50.0                 # 명령·상태 처리 주기
+    status_rate_hz: 10.0
+    # ── 가정값 (팀 인터페이스 명세가 오면 맞출 것, TASK.md 4절)
+    cmd_timeout_s: 0.5            # 각도 명령이 이만큼 끊기면 레이저 OFF
+    laser_request_timeout_s: 0.2  # 안전 노드의 레이저 요청은 이 주기보다 자주 다시 보내야 켜진 상태 유지
+    feedback_timeout_s: 0.5       # 관절 피드백이 이만큼 끊기면 연결 끊김 → 레이저 OFF
+    allowed_laser_nodes: [turret_safety]   # /turret/laser_request 를 발행해도 되는 노드 이름
+    joint_names: [turret_pan_joint, turret_tilt_joint]
+    # ── 응답 흉내 (mock의 가짜 모터, sim에 보내는 목표 다듬기). 실제 모터 값이 아니라 가정값
+    #    MX-106 무부하 45 rpm ≈ 270°/s 보다 낮게. 실물에서 재면 바꿀 것
+    motion.delay_s: 0.05          # 명령 → 움직이기 시작까지
+    motion.max_vel_deg_s: 120.0   # 축별 최대 속도
+    mock.start_deg: [0.0, 0.0]
+    sim.command_topic: /turret_position_controller/commands
+    sim.state_topic: /joint_states

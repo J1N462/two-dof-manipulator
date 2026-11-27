@@ -145,7 +145,7 @@ CAD 메시 간섭(0.5 mm보다 가까우면 닿음)은 교차 확인용이다. �
 | `meshes/*.stl` | **자동 생성, 저장소에 없음**. 링크 좌표계, m 단위 (모터·출력물·캔·카메라 색 구분) |
 | `config/keepout_self_cad.yaml` | **자동 생성**. 터렛 자기 간섭 금지 구역 |
 | `config/keepout_from_urdf.yaml` | 자기 간섭 + 상판·라이다를 합친 금지 구역 → turret_tools `turret.yaml` |
-| `config/controllers.yaml` | 시뮬용 컨트롤러 (위치 / 궤적) |
+| `config/controllers.yaml` | 시뮬용 컨트롤러 (위치 / 궤적), gz 위치 게인 |
 | `models/fire_board/` | Gazebo용 불 판 (위 "불 판") |
 | `tools/cad_to_urdf.py` | STEP → 위 자동 생성 파일들 |
 | `tools/requirements-cad.txt` | `cad_to_urdf.py` 전용 가상환경 패키지 |
@@ -198,8 +198,9 @@ Gazebo 실행은 `turret_bringup`의 `sim.launch.py` (메시·불 판 경로 `GZ
     모델이 plumb_bob, D = 0 (equidistant 아님). 영상 frame_id도 `safety_robot/turret_tilt_link/turret_camera`(gz 내부 이름).
     → 광각 시뮬에서는 이 토픽 대신 별도 camera_info(equidistant)와 frame 이름을 써야 함 (검출 단계에서 처리)
   - ✔ 영상이 어안처럼 휨 (wideangle에서 지평선이 휨). 실제 투영식이 equidistant와 맞는지는 아직 안 잼
-  - ✔ 위치 컨트롤러 명령 → `/joint_states`: pan 0/−20/+30°, tilt +15.9/+11.9/−10° 그대로.
-    gz_ros2_control 위치 인터페이스는 **명령 값으로 바로 감** (모터 응답 지연·오버슈트 없음) → 응답 지연은 driver에서 따로 흉내 낼 것
+  - ✔ 위치 컨트롤러 명령 → `/joint_states`: pan 0/−20/+30°, tilt +15.9/+11.9/−10° 그대로 (3 s 기다린 뒤)
+  - gz_ros2_control 위치 인터페이스는 비례 게인(`position_proportional_gain`, 기본 0.1)으로 따라감 → 40° 계단에 약 0.36 s 늦음.
+    `config/controllers.yaml`에서 1.0으로 올려 약 20 ms로 줄임. 모터 응답(지연·최대 속도)은 turret_driver가 흉내 냄
   - ✔ `/cmd_vel` 0.3 m/s 3 s → `/odom` x 약 0.90 m, tf `odom → base_footprint`, 바퀴 tf(`base_link → left_wheel`) 정상
   - ✔ 메시 경로 오류 없음, `use_meshes:=false`도 정상 실행
   - ✔ 불 판 그림 방향: 처음엔 **90° 누워 있었음** → `model.sdf` 평면 회전을 고침. 지금 불꽃 끝이 위, 좌우 뒤집힘 없음

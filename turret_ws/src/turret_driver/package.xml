@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>turret_driver</name>
+  <version>0.1.0</version>
+  <description>터렛 하드웨어 어댑터: 통일된 명령·상태 인터페이스, backend mock / sim / team, 관절 한계·금지 구역 재적용, 명령 끊김 시 레이저 OFF</description>
+  <maintainer email="todo@example.com">jina</maintainer>
+  <license>TODO</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>turret_interfaces</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

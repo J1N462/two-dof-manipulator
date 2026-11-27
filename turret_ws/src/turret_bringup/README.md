@@ -24,16 +24,17 @@ ros2 launch turret_bringup sim.launch.py headless:=true rviz:=false   # 화면 �
 | 토픽 | 내용 |
 |---|---|
 | `/turret/image_raw`, `/turret/camera_info` | 터렛 카메라. ★ wideangle의 camera_info는 틀림 (turret_description README "가정·미검증") |
-| `/joint_states` | 터렛 관절(joint_state_broadcaster) + 바퀴(gz) |
-| `/turret_position_controller/commands` | 터렛 위치 명령 `[pan, tilt]` rad, `std_msgs/Float64MultiArray` (활성) |
+| `/joint_states` | 터렛 관절(joint_state_broadcaster) + 바퀴(gz). 바퀴 관절 상태가 gz 물리 스텝마다 와서 약 1.1 kHz |
+| `/turret/cmd_angles` → `/turret/joint_states`, `/turret/status` | **터렛은 이걸로 움직임** (turret_driver, backend sim. `driver:=false`면 안 띄움) |
+| `/turret_position_controller/commands` | 위치 컨트롤러 `[pan, tilt]` rad (드라이버가 보냄. 드라이버를 띄웠으면 직접 보내지 말 것) |
 | `/turret_trajectory_controller/joint_trajectory` | 궤적 컨트롤러 (비활성으로 올림. 위치 컨트롤러와 동시에 못 씀) |
 | `/cmd_vel` → `/odom`, `/tf` | 본체 바퀴 구동 (DiffDrive), `odom → base_footprint` |
 
-손으로 움직여 보기:
+손으로 움직여 보기 (드라이버가 명령이 끊기면 레이저만 끄고 자세는 유지하므로 `--once`로도 움직임):
 
 ```bash
-ros2 topic pub --once /turret_position_controller/commands std_msgs/msg/Float64MultiArray "{data: [0.0, 0.1853]}"   # 카메라 가운데에 정후방 판 (tilt 10.62°)
-ros2 topic pub --once /turret_position_controller/commands std_msgs/msg/Float64MultiArray "{data: [0.0, 0.2775]}"   # 레이저가 정후방 판 중심을 겨눔 (tilt 15.9°)
+ros2 topic pub --once /turret/cmd_angles turret_interfaces/msg/TurretCommand "{pan: 0.0, tilt: 0.1853}"   # 카메라 가운데에 정후방 판 (tilt 10.62°)
+ros2 topic pub --once /turret/cmd_angles turret_interfaces/msg/TurretCommand "{pan: 0.0, tilt: 0.2775}"   # 레이저가 정후방 판 중심을 겨눔 (tilt 15.9°)
 ros2 topic pub --times 30 -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2}}"
 ```
 
@@ -44,7 +45,7 @@ ros2 topic pub --times 30 -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0
 
 | 파일 | 내용 |
 |---|---|
-| `launch/sim.launch.py` | Gazebo + 로봇 소환 + ros2_control 컨트롤러 + 브리지 + RViz |
+| `launch/sim.launch.py` | Gazebo + 로봇 소환 + ros2_control 컨트롤러 + 브리지 + turret_driver(sim) + RViz |
 | `config/gz_bridge.yaml` | ros_gz_bridge 토픽 목록. 월드·로봇 이름이 바뀌면 바퀴 관절 상태 줄도 바꿀 것 |
 | `worlds/turret_check.sdf` | 확인용 최소 월드: 바닥 + 불 판 2개 (정후방 1.5 m, 160° 방향 2.0 m). 전체 시험 월드는 4단계 |
 | `rviz/sim.rviz` | 로봇 모델, TF, 터렛 카메라 영상 |

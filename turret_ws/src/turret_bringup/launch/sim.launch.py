@@ -11,6 +11,8 @@
   /turret_position_controller/commands     터렛 위치 명령 [pan, tilt] rad (Float64MultiArray) — 활성
   /turret_trajectory_controller            궤적 컨트롤러 — 비활성으로 올려 둠 (위치 컨트롤러와 관절을 같이 못 씀)
   /cmd_vel → 바퀴 구동, /odom, /tf (odom → base_footprint)
+  turret_driver (backend sim, driver:=true일 때): /turret/cmd_angles → 위 위치 컨트롤러, /turret/joint_states, /turret/status
+    ★ 터렛은 /turret/cmd_angles 로 움직일 것. 위치 컨트롤러에 직접 보내면 드라이버와 명령이 섞임
 ※ 시뮬 전용. 실물 미검증.
 """
 import os
@@ -37,6 +39,7 @@ def generate_launch_description():
     world = LaunchConfiguration("world")
     headless = LaunchConfiguration("headless")
     rviz = LaunchConfiguration("rviz")
+    driver = LaunchConfiguration("driver")
     robot_name = "safety_robot"
 
     robot_description = ParameterValue(Command([
@@ -80,6 +83,11 @@ def generate_launch_description():
         spawner("turret_trajectory_controller", "--inactive"),
     ]))
 
+    driver_node = Node(package="turret_driver", executable="turret_driver", name="turret_driver", output="screen",
+                       condition=IfCondition(driver),
+                       parameters=[os.path.join(get_package_share_directory("turret_driver"), "config", "driver.yaml"),
+                                   {"backend": "sim", "use_sim_time": True}])
+
     rviz_node = Node(package="rviz2", executable="rviz2", output="log", condition=IfCondition(rviz),
                      arguments=["-d", os.path.join(here, "rviz", "sim.rviz")],
                      parameters=[{"use_sim_time": True}])
@@ -92,5 +100,6 @@ def generate_launch_description():
                               description="월드 SDF 경로"),
         DeclareLaunchArgument("headless", default_value="false", description="true면 Gazebo 창 없이 서버만"),
         DeclareLaunchArgument("rviz", default_value="true"),
-        *res_paths, gz, rsp, spawn, bridge, controllers, rviz_node,
+        DeclareLaunchArgument("driver", default_value="true", description="turret_driver(backend sim)도 띄움"),
+        *res_paths, gz, rsp, spawn, bridge, controllers, driver_node, rviz_node,
     ])

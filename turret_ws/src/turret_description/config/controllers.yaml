@@ -1,3 +1,9 @@
+# gz_ros2_control 위치 인터페이스: 명령과 현재 위치 차이에 이 게인을 곱해 관절 속도로 만듦 (기본 0.1 → 40° 계단에 약 0.36 s 늦게 따라옴).
+# 모터 응답(지연·최대 속도)은 turret_driver의 motion.* 파라미터로 흉내 내므로, 시뮬 관절은 드라이버 목표를 바로 따라오게 크게 둠
+gz_ros_control:
+  ros__parameters:
+    position_proportional_gain: 1.0
+
 controller_manager:
   ros__parameters:
     update_rate: 100
