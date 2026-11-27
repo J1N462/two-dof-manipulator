@@ -8,7 +8,7 @@
 
 | 폴더 | 내용 | 안내 |
 |---|---|---|
-| `turret_ws/` | ROS 2 Jazzy 워크스페이스 (URDF, Gazebo 시뮬, 이후 검출·조준·안전·상태머신 노드) | [turret_description README](turret_ws/src/turret_description/README.md) |
+| `turret_ws/` | ROS 2 Jazzy 워크스페이스: URDF, Gazebo 시뮬, 검출·조준·안전·상태머신·하드웨어 어댑터 노드 | [turret_ws README](turret_ws/README.md) |
 | `turret_tools/` | ROS 없이 쓰는 현장 도구: 카메라(어안)·터렛·레이저 보정, 불 모형 인쇄, 검출 데이터·학습·평가, 조준 점검 | [turret_tools README](turret_tools/README.md) |
 
 ROS 노드는 `turret_tools/config/*.yaml`(보정값, 검출 설정)을 그대로 읽는다.
@@ -24,9 +24,10 @@ ROS 노드는 `turret_tools/config/*.yaml`(보정값, 검출 설정)을 그대�
   `tools/cad_to_urdf.py`로 만들고, 없으면 `use_meshes:=false`(단순 모양)로 실행한다
 - 학습 데이터·모델(`dataset/`, `models/`, `*.onnx`), 빌드 산출물
 
-## 현재 상태
+## 현재 상태 (2026-11-27)
 
-- 터렛 URDF(하드웨어 담당 CAD 기준, 발사 장치는 레이저 — 레이저 모듈 위치는 미정)와 보정·검출 도구는 있음. ROS 노드(검출·조준·안전·상태머신)는 개발 예정
-- 불 검출은 학습 전이라 HSV 색 검출로 동작. 학습한 `fire.onnx`가 생기면 설정만으로 바뀌게 할 예정
-- **실물 미검증 항목이 많다.** 대부분 시뮬·가짜 데이터로만 확인했다. 자세한 목록은 각 폴더 README의
-  "실물 미검증" / "검증 상태" 참고
+- 시뮬(Gazebo Harmonic)에서 전체 파이프라인 동작: 검출(HSV) → 정지 요청 → 조준(one-shot·서보잉) → 안전 인터록 → 레이저 조사 → 재출발 허용.
+  결과 표·한계·**실물 미검증 항목 목록**은 [turret_ws README](turret_ws/README.md)
+- 불 검출은 학습 전이라 HSV(+ 색·모양 거르기). 학습한 `fire.onnx`가 생기면 설정만으로 YOLO로 바뀜
+- 팀 터렛 인터페이스·레이저 모듈 명세는 아직 없음 → 가정값(yaml)으로 만든 틀. 팀원과 맞출 것은 [INTERFACES](turret_ws/docs/INTERFACES.md),
+  레이저를 켜기 전 확인할 것은 [SAFETY](turret_ws/docs/SAFETY.md)
