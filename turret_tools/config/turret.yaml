@@ -4,10 +4,11 @@
 #   팀 인터페이스 명세가 오면 ros2: 아래 값만 고치면 됨 (토픽, 메시지 형식, 단위, 부호, 영점, 관절 이름)
 #   ★ ros2 값은 지금 '가정값'. 명세와 다르면 바꾸기. 지원 형식은 turret_backend.py 맨 위 참고
 #
-# limits: '명령' 각도 한계. URDF 관절 한계(pan ±170, tilt -30~+60)보다 조금 안쪽으로
-# keepout: pan 방향별 tilt 상한 (원통이 상판·라이다에 닿지 않게). 다이나믹셀 보호용
-#   turret_description/tools/check_turret.py --write-keepout 이 계산한 값. 치수가 추정값이라
-#   CAD·실측으로 URDF를 고친 뒤 다시 계산해서 붙여 넣기
+# limits: '명령' 각도 한계. URDF 관절 한계(pan ±170, tilt -78~+29, CAD 자기 간섭 기준)보다 조금 안쪽으로
+#   위로(−)는 -78°까지 되지만 바닥의 불만 겨누므로 -30°로 묶어 둠
+# keepout: pan 방향별 tilt 상한 (숙인 캔·브래킷이 pan 모터·상판·라이다에 닿지 않게). 다이나믹셀 보호용
+#   turret_description/tools/check_turret.py --write-keepout 이 계산한 값 (CAD spray_turret.step 기준, 2026-11-27).
+#   CAD나 본체 URDF가 바뀌면 cad_to_urdf.py → check_turret.py 순서로 다시 계산해서 붙여 넣기
 #   ※ 하드웨어 담당이 다이나믹셀 자체 각도 제한도 걸어두면 이중 보호
 # settle: 이동 후 '도착' 판정. 피드백(실제 각도)이 있으면 tol_deg 안에 들어올 때까지(최대 timeout_s),
 #   없으면 fallback_s만큼 기다림
@@ -34,47 +35,41 @@ serial: {port: /dev/ttyUSB0, baud: 115200, move_cmd: 'P{pan:.2f},T{tilt:.2f}
     '}
 limits:
   pan: [-170, 170]
-  tilt: [-30, 55]
+  tilt: [-30, 27]
 keepout:
-- pan_deg: [-170, -149]
-  max_tilt_deg: 20
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [-150, -147]
+- pan_deg: [-56, -50]
+  max_tilt_deg: 28
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [-51, -45]
+  max_tilt_deg: 27
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [-46, -35]
+  max_tilt_deg: 26
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [-36, -25]
   max_tilt_deg: 25
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [-148, 40]
-  max_tilt_deg: 35
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [39, 49]
-  max_tilt_deg: 40
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [48, 58]
-  max_tilt_deg: 45
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [57, 69]
-  max_tilt_deg: 50
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [68, 112]
-  max_tilt_deg: 55
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [111, 123]
-  max_tilt_deg: 50
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [122, 132]
-  max_tilt_deg: 45
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [131, 141]
-  max_tilt_deg: 40
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [140, 159]
-  max_tilt_deg: 35
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [158, 161]
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [-26, -9]
+  max_tilt_deg: 24
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [-10, 10]
   max_tilt_deg: 25
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
-- pan_deg: [160, 170]
-  max_tilt_deg: 20
-  note: URDF 추정 치수 기준 (상판·라이다 간섭). 실측 후 다시 계산
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [9, 26]
+  max_tilt_deg: 24
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [25, 36]
+  max_tilt_deg: 25
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [35, 46]
+  max_tilt_deg: 26
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [45, 51]
+  max_tilt_deg: 27
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg: [50, 56]
+  max_tilt_deg: 28
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
 settle: {timeout_s: 1.5, tol_deg: 0.3, extra_s: 0.1, fallback_s: 0.4}
 laser_safety: {max_tilt_for_laser_deg: 0.0, max_on_s: 1.0, require_no_person: true}
 servo: {gain: 0.6, max_step_deg: 5.0, tol_deg: 0.3, hold_frames: 5}

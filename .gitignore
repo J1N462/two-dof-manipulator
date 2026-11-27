@@ -28,3 +28,6 @@ __pycache__/
 turret_tools/assets/emoji/fire.png
 turret_tools/prints/fire_target_*.pdf
 turret_ws/src/turret_description/models/fire_board/materials/textures/fire_board.png
+
+# CAD 메시(하드웨어 담당 CAD에서 생성, 비공개). 최종 STEP이 있으면 tools/cad_to_urdf.py로 다시 생성
+turret_ws/src/turret_description/meshes/

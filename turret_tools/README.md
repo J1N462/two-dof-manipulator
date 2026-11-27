@@ -20,7 +20,7 @@ python -m pytest tests -q                # 도구 자체 점검 (카메라·하�
   - 어안 보정은 **OpenCV 4.x**에서 (5.0의 `cv2.fisheye.calibrate`는 수렴이 불안정해서 requirements를 4.x로 고정)
 - **하드웨어 연결 분리**: `turret_backend.py` — dryrun / serial / **ros2(팀 터렛 인터페이스)**. 명세가 오면 `turret.yaml`의 `ros2:`만 고치면 됨
   - 하드웨어가 실제 각도를 돌려주면 '도착'을 피드백으로 판정
-- **금지 구역(keepout)**: 방향별 tilt 상한. 원통이 상판·라이다에 닿지 않게 (다이나믹셀 보호). URDF 점검 스크립트가 계산
+- **금지 구역(keepout)**: 방향별 tilt 상한. 숙인 캔·브래킷이 pan 모터·상판·라이다에 닿지 않게 (다이나믹셀 보호). CAD 기준으로 URDF 점검 스크립트가 계산
 - **불 모형 = 인쇄한 불 그림** (`assets/emoji/fire.png`, AI 생성, 저장소에 없음): `12_make_fire_target.py`(정확한 크기로 인쇄할 PDF), `13_synth_dataset.py`(라벨 없이 합성 학습 데이터)
 - 05에 `--synth`: 합성 데이터는 학습(train)에만 섞고, 시험은 언제나 진짜 사진
 

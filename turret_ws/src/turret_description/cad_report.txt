@@ -1,0 +1,47 @@
+원본: spray_turret.step  (부품 11개)
+
+[CAD에서 찾은 축과 위치] (CAD 좌표 mm → URDF m)
+  CAD→URDF: x(앞)=CAD(0 0 1), y(왼쪽)=CAD(1 0 0), z(위)=CAD(0 1 0)
+  pan 축: CAD 점 (0 0 0) 방향 (0 1 0) (MX-106 혼 원통축)
+  tilt 축: CAD 점 (0 42.3 0) 방향 (1 0 0)
+  turret_mount 원점(pan 모터 바닥면): CAD (0 -47.5 0)
+  pan 관절 높이(혼 윗면): turret_mount 위 55.3 mm
+  tilt 관절: pan 관절에서 (앞 +0.0, 왼 +0.0, 위 +34.5) mm
+  카메라 렌즈 앞면 중심: tilt 관절에서 (앞 +143.2, 왼 -0.7, 위 +59.7) mm
+  노즐(가정): tilt 관절에서 (앞 +79.8, 왼 -0.7, 위 +208.5) mm
+    ※ CAD에 분사 구멍이 없음. 캔 윗면 높이 + nozzle_press 앞면으로 가정 (덮개가 앞쪽만 열려 있음)
+
+[질량] (★ = 가정값. 실물을 달아보면 --옵션으로 바꿔 다시 실행)
+  MX-106T v1:1     → turret_mount       153.0 g  (데이터시트)
+  neck_mount:1     → turret_pan_link     29.3 g  (부피 48.8 cm³ × 600 kg/m³) ★
+  MX-106T v1:2     → turret_tilt_link   153.0 g  (데이터시트)
+  dummy_spray v1:1 → turret_tilt_link   350.0 g  (가정) ★
+  106_mount:1      → turret_tilt_link    37.9 g  (부피 63.2 cm³ × 600 kg/m³) ★
+  spray_mount:1    → turret_tilt_link    67.6 g  (부피 112.7 cm³ × 600 kg/m³) ★
+  AX-12 v2:1       → turret_tilt_link    54.6 g  (데이터시트)
+  gr:1             → turret_tilt_link     3.1 g  (부피 5.2 cm³ × 600 kg/m³) ★
+  spray_cap:1      → turret_tilt_link    79.2 g  (부피 132.0 cm³ × 600 kg/m³) ★
+  cam v1:1         → turret_tilt_link    30.0 g  (가정) ★
+  nozzle_press:1   → turret_tilt_link     4.8 g  (부피 8.0 cm³ × 600 kg/m³) ★
+  tilt 쪽 합계 780 g, 무게중심 tilt 축에서 앞 +44 mm 위 +73 mm → 최악 정지 토크 약 0.66 N·m (MX-106 정지 토크 8.4 N·m)
+
+[tilt 범위 — 터렛 자기 간섭] (0.5 mm보다 가까우면 닿음으로 봄)
+  tilt 0°에서 neck_mount와 최소 간격 1.0 mm (tilt 모터 혼은 neck_mount에 고정이라 검사에서 뺌)
+  neck_mount와 닿는 각도 (pan과 무관): 아래로 +34°, 위로 -83°
+  → URDF tilt 관절 한계 (여유 5°): -78° ~ +29°
+  pan 모터(상판 고정)와 닿는 각도 — pan 방향마다 다름 (아래로 숙일 때):
+    -180°→없음  -150°→없음  -120°→없음  -90°→없음  -60°→없음  -30°→+30°  +0°→+30°  +30°→+30°  +60°→없음  +90°→없음  +120°→없음  +150°→없음  +180°→없음
+  → 금지 구역 (여유 포함, 1° 단위로 내림) → config/keepout_self_cad.yaml
+    pan -55° ~ -50°: tilt 상한 +28°
+    pan -50° ~ -45°: tilt 상한 +27°
+    pan -45° ~ -35°: tilt 상한 +26°
+    pan -35° ~ -25°: tilt 상한 +25°
+    pan -25° ~ -10°: tilt 상한 +24°
+    pan -10° ~ +10°: tilt 상한 +25°
+    pan +10° ~ +25°: tilt 상한 +24°
+    pan +25° ~ +35°: tilt 상한 +25°
+    pan +35° ~ +45°: tilt 상한 +26°
+    pan +45° ~ +50°: tilt 상한 +27°
+    pan +50° ~ +55°: tilt 상한 +28°
+  ※ pan 모터 몸통이 pan 축보다 앞으로 치우쳐 있어 앞쪽을 볼 때 걸림. CAD 속 자세가 pan 0°라고 가정
+  ※ 상판·라이다 간섭은 check_turret.py가 계산해서 이 금지 구역과 합침

@@ -1,0 +1,58 @@
+# 자동 생성: tools/cad_to_urdf.py — 터렛 자기 간섭(tilt 쪽 부품 ↔ pan 모터) 금지 구역
+# check_turret.py가 상판·라이다 금지 구역과 합쳐서 keepout_from_urdf.yaml을 만든다
+keepout:
+- pan_deg:
+  - -55
+  - -50
+  max_tilt_deg: 28
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - -50
+  - -45
+  max_tilt_deg: 27
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - -45
+  - -35
+  max_tilt_deg: 26
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - -35
+  - -25
+  max_tilt_deg: 25
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - -25
+  - -10
+  max_tilt_deg: 24
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - -10
+  - 10
+  max_tilt_deg: 25
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - 10
+  - 25
+  max_tilt_deg: 24
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - 25
+  - 35
+  max_tilt_deg: 25
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - 35
+  - 45
+  max_tilt_deg: 26
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - 45
+  - 50
+  max_tilt_deg: 27
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)
+- pan_deg:
+  - 50
+  - 55
+  max_tilt_deg: 28
+  note: CAD 자기 간섭 (tilt 쪽 부품 ↔ pan 모터)

@@ -1,0 +1,10 @@
+# CAD(STEP) → URDF 변환 도구(tools/cad_to_urdf.py) 전용 환경. ROS·시스템 파이썬과 섞지 말고 별도 가상환경에 설치
+#   python3 -m venv ~/.venvs/turret_cad && ~/.venvs/turret_cad/bin/pip install -r tools/requirements-cad.txt
+cadquery-ocp==7.8.1.1.post1   # 8.0은 TDF_LabelSequence가 없어서 실행 안 됨
+trimesh                       # 메시 간섭 계산
+python-fcl                    # trimesh 충돌 검사에 필요
+scipy
+networkx
+rtree
+numpy
+pyyaml                        # 금지 구역 yaml 쓰기 (cad_to_urdf.py가 import함)

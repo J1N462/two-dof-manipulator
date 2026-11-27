@@ -1,55 +1,60 @@
 <?xml version="1.0"?>
 <!--
-  터렛 (내 담당). CAD 사진 1번(최신)을 보고 만든 연습용.
-  ★ 치수는 사진 속 다이나믹셀 MX-106(40.2 x 46.0 x 65.1 mm)을 자로 삼아 추정한 값 (±20%).
-     첫 대면 때 줄자로 잰 값으로 아래 변수만 바꾸면 됨.
+  터렛 (내 담당). 하드웨어 담당의 Fusion CAD(spray_turret.step, 2026-11-24)에서 치수를 가져옴.
+  ★ 치수·메시·질량은 tools/cad_to_urdf.py 가 STEP에서 자동으로 뽑아 turret_cad.xacro 에 씀.
+     CAD가 바뀌면:  python3 tools/cad_to_urdf.py 새파일.step  →  python3 tools/check_turret.py (금지 구역 다시 계산, README 참고)
+     이 파일에서 손으로 정하는 것은 아래 '사람이 정하는 값'뿐.
 
-  구조: turret_mount(고정) → [pan 관절, 세로축] → turret_pan_link
-                          → [tilt 관절, 가로축] → turret_tilt_link(원통) → camera_link → camera_optical_frame
-                                                                        → laser_link
-  관절 각도 약속 (ROS 기본 오른손 법칙):
+  구조 (CAD 그대로):
+    turret_mount   = pan 모터 MX-106 (상판에 고정, 혼이 위)
+    [pan 관절, 세로축 = pan 모터 혼 축]
+    turret_pan_link  = neck_mount (U자 브래킷, pan 혼에 고정)
+    [tilt 관절, 가로축 = tilt 모터 혼 축, pan 혼 윗면에서 34.5 mm 위]
+    turret_tilt_link = tilt 모터 몸통 + 106_mount + spray_mount + 세운 스프레이 캔 + 덮개(spray_cap)
+                       + 누름 서보 AX-12 + 기어(gr) + nozzle_press + 카메라   ← 전부 같이 숙여짐
+      turret_camera_link → turret_camera_optical_frame
+      turret_nozzle_link   (CAD 노즐 자리. 위치는 가정)
+      turret_laser_link    (발사점 = 레이저. 지금은 노즐 자리로 가정 — 아래 laser_xyz 참고)
+
+  ★ 발사 장치는 레이저로 확정 (2026-11-27). CAD의 캔(dummy_spray)·AX-12 누름은 모양만 있는 더미.
+    안전 인터록·조준(직선 빔)·레이저 보정(turret_tools 10)은 레이저 기준.
+
+  관절 각도 약속 (ROS 기본 오른손 법칙, turret_tools와 같음):
     pan  +  = 위에서 볼 때 반시계 (왼쪽으로 돎)
-    tilt +  = 원통 앞쪽이 아래로 숙여짐
-  ※ turret_tools도 이제 같은 약속(pan 왼쪽+, tilt 아래+)을 씀. 변환 없이 그대로 연결됨.
+    tilt +  = 앞쪽(카메라 쪽)이 아래로 숙여짐
+  pan 0°·tilt 0° = CAD에 그려진 자세 (카메라가 turret_mount의 +x를 수평으로 봄)
 
-  프레임 이름은 전부 turret_ 로 시작 (팀 URDF의 camera_link, 라이다 laser 등과 겹치지 않게):
-    turret_camera_link, turret_camera_optical_frame, turret_laser_link
+  프레임 이름은 전부 turret_ 로 시작 (팀 URDF의 camera_link, 라이다 laser 등과 겹치지 않게)
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <!-- ===== 추정 치수 [m] — 실측으로 교체 ===== -->
-  <xacro:property name="dxl_w" value="0.0402"/>   <!-- MX-106 데이터시트 -->
-  <xacro:property name="dxl_d" value="0.0460"/>
-  <xacro:property name="dxl_h" value="0.0651"/>
-  <xacro:property name="dxl_mass" value="0.153"/>
+  <!-- 메시 위치. Gazebo에서 못 찾으면 GZ_SIM_RESOURCE_PATH 에 install/share 를 넣을 것 (README 참고) -->
+  <xacro:property name="turret_mesh_dir" value="package://turret_description/meshes"/>
+  <!-- use_meshes: true = CAD 메시(meshes/*.stl)로 그림 | false = 부품별 단순 상자·원기둥으로 그림.
+       메시는 저장소에 없음(비공개). 최종 STEP이 있으면 tools/cad_to_urdf.py로 만들고, 없으면 use_meshes:=false.
+       충돌 모양(collision)은 어느 쪽이든 같은 상자. -->
+  <xacro:arg name="use_meshes" default="true"/>
+  <xacro:property name="use_meshes" value="$(arg use_meshes)"/>
+  <xacro:include filename="turret_cad.xacro"/>
 
-  <xacro:property name="pan_axis_h" value="0.070"/>     <!-- turret_mount(상판 윗면) → pan 관절 높이 (pan 모터 윗면) -->
-  <xacro:property name="tilt_axis_h" value="0.075"/>    <!-- pan 관절 → tilt 관절 높이 (브래킷 위 tilt 모터 혼 중심) -->
-  <xacro:property name="tilt_axis_y" value="0.0"/>      <!-- tilt 축이 pan 축에서 옆으로 떨어진 거리 -->
-
-  <xacro:property name="barrel_r" value="0.040"/>       <!-- 원통 반지름 -->
-  <xacro:property name="barrel_len" value="0.400"/>     <!-- 원통 길이 -->
-  <xacro:property name="barrel_x" value="0.040"/>       <!-- 원통 중심이 tilt 축보다 앞쪽으로 -->
-  <xacro:property name="barrel_z" value="0.065"/>       <!-- 원통 중심이 tilt 축보다 위로 -->
-  <xacro:property name="barrel_mass" value="0.40"/>
-
-  <!-- 카메라·레이저: 원통 앞쪽 끝에 있다고 가정 (위치 확인 필요!) -->
-  <xacro:property name="cam_x" value="${barrel_x + barrel_len/2}"/>
-  <xacro:property name="cam_y" value="0.0"/>
-  <xacro:property name="cam_z" value="${barrel_z}"/>
-  <xacro:property name="laser_dx" value="0.0"/>         <!-- 카메라 기준 레이저 위치 (앞, 왼쪽, 위) -->
-  <xacro:property name="laser_dy" value="0.0"/>
-  <xacro:property name="laser_dz" value="-0.025"/>      <!-- 가정: 카메라 아래 25 mm -->
-
-  <!-- 관절 한계 [rad]: "완성 후 확인"이라 넉넉한 가정값 -->
+  <!-- ===== 사람이 정하는 값 ===== -->
+  <!-- 관절 한계 [rad]
+       pan : CAD에 막는 부품 없음. 배선 꼬임 방지용 가정값 (완성 후 확인)
+       tilt: CAD 자기 간섭(neck_mount)에서 5° 안쪽. 앞쪽(pan ±55°)은 pan 모터에 더 일찍 닿음 → keepout으로 막음 -->
   <xacro:property name="pan_lower" value="${-170*pi/180}"/>
   <xacro:property name="pan_upper" value="${170*pi/180}"/>
-  <xacro:property name="tilt_lower" value="${-30*pi/180}"/>   <!-- 위로 30° -->
-  <xacro:property name="tilt_upper" value="${60*pi/180}"/>    <!-- 아래로 60° -->
+  <xacro:property name="tilt_lower" value="${cad_tilt_lower}"/>
+  <xacro:property name="tilt_upper" value="${cad_tilt_upper}"/>
   <xacro:property name="joint_vel" value="3.0"/>              <!-- MX-106 무부하 45 rpm ≈ 4.7 rad/s 보다 낮게 -->
   <xacro:property name="joint_effort" value="8.4"/>           <!-- MX-106 정지 토크 [N·m] -->
 
-  <!-- 카메라 (상표 없음 + 어안 렌즈, 화각 모름 → 보정으로 잴 예정. 시뮬용 가정값)
+  <!-- 발사점(turret_laser_link) = 레이저 모듈. 조준·금지 구역·안전 계산이 모두 이 프레임을 씀. 빔 방향 = 이 프레임 x축
+       ★ 레이저 모듈 위치는 아직 모름 → 하드웨어 담당 확인 필요.
+         지금은 가정: CAD 노즐 자리(cad_nozzle_xyz). 위치가 정해지면 그 값(tilt 관절 기준, 앞·왼쪽·위 [m])으로 바꿀 것.
+         카메라와의 실제 차이(시차)는 turret_tools 10_calib_laser.py로 잼 -->
+  <xacro:property name="laser_xyz" value="${cad_nozzle_xyz}"/>
+
+  <!-- 카메라 (CAD의 'cam v1'은 모양만 있는 더미. 상표 없음 + 어안 렌즈, 화각 모름 → 보정으로 잴 예정. 시뮬용 가정값)
        cam_model: pinhole(일반 카메라를 넓은 화각으로 근사, 기본) | wideangle(Gazebo 광각 카메라, 어안 왜곡 재현 — 실물 미검증) -->
   <xacro:arg name="cam_model" default="pinhole"/>
   <xacro:property name="cam_hfov" value="${110*pi/180}"/>
@@ -64,96 +69,46 @@
       <xacro:insert_block name="origin"/>
     </joint>
 
-    <!-- 장착부 + pan 모터 (상판 위에 서 있음) -->
+    <!-- pan 모터. 원점 = pan 축 위, 모터 바닥면 (상판 윗면에 놓인다고 가정) -->
     <link name="turret_mount">
-      <visual>
-        <origin xyz="0 0 ${pan_axis_h/2}"/>
-        <geometry><box size="${dxl_d} ${dxl_w} ${pan_axis_h}"/></geometry>
-        <material name="dxl"/>
-      </visual>
-      <collision>
-        <origin xyz="0 0 ${pan_axis_h/2}"/>
-        <geometry><box size="${dxl_d} ${dxl_w} ${pan_axis_h}"/></geometry>
-      </collision>
-      <inertial>
-        <origin xyz="0 0 ${pan_axis_h/2}"/>
-        <mass value="${dxl_mass}"/>
-        <xacro:box_inertia m="${dxl_mass}" x="${dxl_d}" y="${dxl_w}" z="${pan_axis_h}"/>
-      </inertial>
+      <xacro:cad_body_turret_mount/>
     </link>
 
     <joint name="turret_pan_joint" type="revolute">
       <parent link="turret_mount"/>
       <child link="turret_pan_link"/>
-      <origin xyz="0 0 ${pan_axis_h}" rpy="0 0 0"/>
+      <origin xyz="0 0 ${cad_pan_axis_h}" rpy="0 0 0"/>
       <axis xyz="0 0 1"/>
       <limit lower="${pan_lower}" upper="${pan_upper}" velocity="${joint_vel}" effort="${joint_effort}"/>
       <dynamics damping="0.05" friction="0.02"/>
     </joint>
 
-    <!-- 브래킷 + tilt 모터 -->
+    <!-- neck_mount. 원점 = pan 혼 윗면 중심 -->
     <link name="turret_pan_link">
-      <visual>
-        <origin xyz="0 ${tilt_axis_y} ${tilt_axis_h/2}"/>
-        <geometry><box size="${dxl_d} ${dxl_w} ${tilt_axis_h}"/></geometry>
-        <material name="gray"/>
-      </visual>
-      <visual>
-        <origin xyz="0 ${tilt_axis_y - dxl_w/2 - 0.01} ${tilt_axis_h}"/>
-        <geometry><box size="${dxl_d} 0.02 ${dxl_h}"/></geometry>
-        <material name="dxl"/>
-      </visual>
-      <collision>
-        <origin xyz="0 ${tilt_axis_y} ${tilt_axis_h/2}"/>
-        <geometry><box size="${dxl_d} ${dxl_w} ${tilt_axis_h}"/></geometry>
-      </collision>
-      <inertial>
-        <origin xyz="0 ${tilt_axis_y} ${tilt_axis_h/2}"/>
-        <mass value="${dxl_mass + 0.08}"/>
-        <xacro:box_inertia m="${dxl_mass + 0.08}" x="${dxl_d}" y="${dxl_w}" z="${tilt_axis_h}"/>
-      </inertial>
+      <xacro:cad_body_turret_pan_link/>
     </link>
 
     <joint name="turret_tilt_joint" type="revolute">
       <parent link="turret_pan_link"/>
       <child link="turret_tilt_link"/>
-      <origin xyz="0 ${tilt_axis_y} ${tilt_axis_h}" rpy="0 0 0"/>
+      <origin xyz="${cad_tilt_xyz}" rpy="0 0 0"/>
       <axis xyz="0 1 0"/>
       <limit lower="${tilt_lower}" upper="${tilt_upper}" velocity="${joint_vel}" effort="${joint_effort}"/>
       <dynamics damping="0.05" friction="0.02"/>
     </joint>
 
-    <!-- 원통 (터렛 본체). 원통 축 = 이 링크의 x축 (앞) -->
+    <!-- 숙여지는 부분 전체. 원점 = tilt 축 위, pan 축 바로 위 -->
     <link name="turret_tilt_link">
-      <visual>
-        <origin xyz="${barrel_x} 0 ${barrel_z}" rpy="0 ${pi/2} 0"/>
-        <geometry><cylinder radius="${barrel_r}" length="${barrel_len}"/></geometry>
-        <material name="dark"/>
-      </visual>
-      <collision>
-        <origin xyz="${barrel_x} 0 ${barrel_z}" rpy="0 ${pi/2} 0"/>
-        <geometry><cylinder radius="${barrel_r}" length="${barrel_len}"/></geometry>
-      </collision>
-      <inertial>
-        <origin xyz="${barrel_x} 0 ${barrel_z}" rpy="0 ${pi/2} 0"/>
-        <mass value="${barrel_mass}"/>
-        <xacro:cyl_inertia m="${barrel_mass}" r="${barrel_r}" h="${barrel_len}"/>
-      </inertial>
+      <xacro:cad_body_turret_tilt_link/>
     </link>
 
-    <!-- 카메라: camera_link는 x가 앞 (Gazebo 카메라는 이 방향을 봄) -->
+    <!-- 카메라: camera_link는 x가 앞 (Gazebo 카메라는 이 방향을 봄). 원점 = CAD 렌즈 앞면 중심 -->
     <joint name="turret_camera_joint" type="fixed">
       <parent link="turret_tilt_link"/>
       <child link="turret_camera_link"/>
-      <origin xyz="${cam_x} ${cam_y} ${cam_z}" rpy="0 0 0"/>
+      <origin xyz="${cad_cam_xyz}" rpy="0 0 0"/>
     </joint>
-    <link name="turret_camera_link">
-      <visual>
-        <origin xyz="0.005 0 0" rpy="0 ${pi/2} 0"/>
-        <geometry><cylinder radius="0.012" length="0.01"/></geometry>
-        <material name="lens"/>
-      </visual>
-    </link>
+    <link name="turret_camera_link"/>
 
     <!-- 영상 좌표 약속 프레임: z 앞, x 오른쪽, y 아래 (OpenCV·camera_info가 쓰는 방향) -->
     <joint name="turret_camera_optical_joint" type="fixed">
@@ -163,17 +118,27 @@
     </joint>
     <link name="turret_camera_optical_frame"/>
 
-    <!-- 레이저: x가 빔 방향. 카메라와 평행하다고 가정 (10_calib_laser.py가 실제 차이를 잼) -->
+    <!-- CAD 노즐 자리 (캔은 더미). x = 앞, 수평. ★ CAD에 구멍이 없어서 '캔 윗면 높이, nozzle_press 앞면'으로 가정.
+         지금 레이저 위치 가정이 이 자리라서 남겨 둠 -->
+    <joint name="turret_nozzle_joint" type="fixed">
+      <parent link="turret_tilt_link"/>
+      <child link="turret_nozzle_link"/>
+      <origin xyz="${cad_nozzle_xyz}" rpy="0 0 0"/>
+    </joint>
+    <link name="turret_nozzle_link"/>
+
+    <!-- 발사점(레이저): x = 빔 방향. 카메라와 평행하다고 가정 (10_calib_laser.py가 실제 차이를 잼).
+         위치는 가정(노즐 자리) — 하드웨어 담당 확인 필요 -->
     <joint name="turret_laser_joint" type="fixed">
-      <parent link="turret_camera_link"/>
+      <parent link="turret_tilt_link"/>
       <child link="turret_laser_link"/>
-      <origin xyz="${laser_dx} ${laser_dy} ${laser_dz}" rpy="0 0 0"/>
+      <origin xyz="${laser_xyz}" rpy="0 0 0"/>
     </joint>
     <link name="turret_laser_link">
       <visual>
         <origin xyz="0.005 0 0" rpy="0 ${pi/2} 0"/>
-        <geometry><cylinder radius="0.006" length="0.01"/></geometry>
-        <material name="red"/>
+        <geometry><cylinder radius="0.004" length="0.01"/></geometry>
+        <material name="laser"/>
       </visual>
     </link>
 
@@ -185,7 +150,7 @@
           <camera>
             <horizontal_fov>${cam_hfov}</horizontal_fov>
             <image><width>${cam_width}</width><height>${cam_height}</height></image>
-            <clip><near>0.05</near><far>20.0</far></clip>
+            <clip><near>0.02</near><far>20.0</far></clip>
             <optical_frame_id>turret_camera_optical_frame</optical_frame_id>
             <lens>
               <type>equidistant</type>
@@ -205,7 +170,7 @@
           <camera>
             <horizontal_fov>${cam_hfov}</horizontal_fov>
             <image><width>${cam_width}</width><height>${cam_height}</height></image>
-            <clip><near>0.05</near><far>20.0</far></clip>
+            <clip><near>0.02</near><far>20.0</far></clip>
             <optical_frame_id>turret_camera_optical_frame</optical_frame_id>
           </camera>
           <always_on>1</always_on>
