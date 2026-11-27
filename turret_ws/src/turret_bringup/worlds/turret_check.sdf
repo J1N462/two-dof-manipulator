@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<!--
+  turret_check: turret_description 확인용 최소 월드 (2단계). 칸막이·사람 모형이 있는 전체 시험 월드는 4단계에서 따로 만든다.
+  로봇은 원점에 놓임 (sim.launch.py). base_link +x = 로봇 앞, 터렛 pan 0° = 로봇 후방(−x).
+  pan 축 = 로봇 기준 (0.24, 0.08). 불 판은 pan 축에서 거리·방향을 정해 놓고, 앞면(+x)이 pan 축을 보게 yaw를 줌.
+    fire_board_rear   : 방향 180° (정후방), 1.5 m  → pan 0°,   tilt 약 +15.9° (check_turret.py ⑤)
+    fire_board_diag   : 방향 160°,         2.0 m  → pan 약 −20°, tilt 약 +11.9°
+-->
+<sdf version="1.9">
+  <world name="turret_check">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.8 0.85 0.9 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.4 0.2 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>40 40</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>40 40</size></plane></geometry>
+          <material><ambient>0.55 0.55 0.55 1</ambient><diffuse>0.55 0.55 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 정후방 1.5 m: x = 0.24 − 1.5, y = 0.08, 앞면이 +x(로봇 쪽) -->
+    <include>
+      <uri>model://fire_board</uri>
+      <name>fire_board_rear</name>
+      <pose>-1.26 0.08 0 0 0 0</pose>
+    </include>
+
+    <!-- 방향 160°, 2.0 m: (0.24 + 2cos160°, 0.08 + 2sin160°) = (−1.639, 0.764), yaw = 160° − 180° = −20° -->
+    <include>
+      <uri>model://fire_board</uri>
+      <name>fire_board_diag</name>
+      <pose>-1.639 0.764 0 0 0 -0.349066</pose>
+    </include>
+  </world>
+</sdf>

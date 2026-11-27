@@ -151,8 +151,8 @@ CAD 메시 간섭(0.5 mm보다 가까우면 닿음)은 교차 확인용이다. �
 | `tools/preview.py` | ROS 없이 모델 그림 (메시 필요) |
 | `cad_report.txt`, `check_report.txt` | `cad_to_urdf.py`, `check_turret.py`의 결과 |
 
-Gazebo에서 메시가 안 보이면 `package://` 경로를 못 찾은 것: `export GZ_SIM_RESOURCE_PATH=$GZ_SIM_RESOURCE_PATH:<ws>/install/turret_description/share`
-(turret_bringup의 sim launch에서 설정할 예정)
+Gazebo 실행은 `turret_bringup`의 `sim.launch.py` (메시·불 판 경로 `GZ_SIM_RESOURCE_PATH`를 launch가 설정).
+직접 띄울 때 메시가 안 보이면: `export GZ_SIM_RESOURCE_PATH=$GZ_SIM_RESOURCE_PATH:<ws>/install/turret_description/share`
 
 ## 이번에 바뀐 것 (v0.3)
 
@@ -187,8 +187,19 @@ Gazebo에서 메시가 안 보이면 `package://` 경로를 못 찾은 것: `exp
 - 빔 방향: 앞으로 수평(카메라와 평행)이라고 가정 → 10번 레이저 보정으로 실제 차이를 잼
 - turret_mount 아래면이 상판 윗면에 그대로 놓인다고 가정 (CAD에 상판이 없음). 장착 위치 `mount_x`, `mount_y`는 아직 추정
 - 질량: 캔(더미) 350 g, 카메라 30 g, 출력물 600 kg/m³ 가정 → 실물을 달아 `--can-mass` 등으로 다시 실행
-- Gazebo 실행 전부 — 아직 띄워 보지 않았다. 처음 띄울 때 꼭 확인:
-  - 광각 카메라(`wideanglecamera`)가 영상을 내는지, 카메라 정보 토픽 이름
-  - DiffDrive로 로봇이 움직이는지, odom·tf가 브리지로 넘어오는지
-  - 메시 경로(`package://`)를 찾는지, `use_meshes:=false`일 때 단순 모양이 맞는 자리에 보이는지
-  - 불 판 그림이 앞면에 똑바로 보이는지 (회전·뒤집힘)
+- Gazebo (2026-11-27, `turret_bringup sim.launch.py headless:=true`로 자동 점검. 시뮬 전용, 실물 미검증):
+  - ✔ 카메라 영상 `/turret/image_raw` 1280×720 rgb8 (pinhole·wideangle 둘 다), 정보 `/turret/camera_info`.
+    xacro는 30 fps인데 ROS에서 약 20.6 Hz로 들어옴 (실시간 배율 1.0. 원인 미확인 — 브리지 또는 렌더링)
+  - ✔ pinhole `camera_info`: K fx = fy 448.1, cx 640, cy 360 (= 수평 화각 110°), frame `turret_camera_optical_frame`
+  - ✘ **wideangle `camera_info`는 쓸 수 없음**: 크기는 1280×720인데 K가 320×240 기준(fx 277, cx 160, cy 120)이고
+    모델이 plumb_bob, D = 0 (equidistant 아님). 영상 frame_id도 `safety_robot/turret_tilt_link/turret_camera`(gz 내부 이름).
+    → 광각 시뮬에서는 이 토픽 대신 별도 camera_info(equidistant)와 frame 이름을 써야 함 (검출 단계에서 처리)
+  - ✔ 영상이 어안처럼 휨 (wideangle에서 지평선이 휨). 실제 투영식이 equidistant와 맞는지는 아직 안 잼
+  - ✔ 위치 컨트롤러 명령 → `/joint_states`: pan 0/−20/+30°, tilt +15.9/+11.9/−10° 그대로.
+    gz_ros2_control 위치 인터페이스는 **명령 값으로 바로 감** (모터 응답 지연·오버슈트 없음) → 응답 지연은 driver에서 따로 흉내 낼 것
+  - ✔ `/cmd_vel` 0.3 m/s 3 s → `/odom` x 약 0.90 m, tf `odom → base_footprint`, 바퀴 tf(`base_link → left_wheel`) 정상
+  - ✔ 메시 경로 오류 없음, `use_meshes:=false`도 정상 실행
+  - ✔ 불 판 그림 방향: 처음엔 **90° 누워 있었음** → `model.sdf` 평면 회전을 고침. 지금 불꽃 끝이 위, 좌우 뒤집힘 없음
+  - ✔ 방향: pan −20°에서 160° 방향 판이 화면 가운데, pan 0°에서 정후방 판이 가운데 근처 (pan 0° = 후방 확인)
+  - 카메라 아래쪽에 **로봇 자기 몸체(상판·라이다)가 보임** (tilt +16°에서 화면 아래 약 1/3). 본체 임시 모델 기준이라 팀 URDF가 오면 다시 볼 것
+  - 남은 것: Gazebo 창·RViz에서 사람이 눈으로 확인 (메시 모양, `use_meshes:=false` 단순 모양 위치)

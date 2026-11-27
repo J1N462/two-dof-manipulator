@@ -13,6 +13,8 @@
 
 ROS 노드는 `turret_tools/config/*.yaml`(보정값, 검출 설정)을 그대로 읽는다.
 
+빌드는 `turret_ws/build.sh` (시스템 파이썬 고정), 시뮬 실행은 [turret_bringup README](turret_ws/src/turret_bringup/README.md).
+
 ## 저장소에 없는 것
 
 - **불 그림 `turret_tools/assets/emoji/fire.png`** (AI로 생성한 그림, 비공개)와 그것으로 만든 파일
