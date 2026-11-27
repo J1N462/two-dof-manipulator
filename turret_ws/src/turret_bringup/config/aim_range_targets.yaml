@@ -1,0 +1,54 @@
+# aim_range 월드의 판 위치 (월드 좌표). worlds/aim_range.sdf 와 같은 값 — 같은 스크립트로 만듦
+# board.center_z = 판(그림) 중심 높이, front_x = 판 원점에서 그림 평면까지 (model.sdf front visual pose x),
+# half_w/half_h = 판 반폭·반높이. 레이저 참값 계산(laser_truth)이 씀
+world: aim_range
+robot_spawn:
+  x: 0.0
+  y: 0.0
+  yaw: 0.0
+board:
+  center_z: 0.2
+  front_x: 0.0031
+  half_w: 0.125
+  half_h: 0.15
+targets:
+- name: fire_1
+  model: fire_board
+  fire: true
+  x: -1.26
+  y: 0.08
+  yaw: 0.0
+  bearing_deg: 180
+  dist_m: 1.5
+- name: fire_2
+  model: fire_board
+  fire: true
+  x: -1.7539
+  y: 1.0098
+  yaw: -0.436332
+  bearing_deg: 155
+  dist_m: 2.2
+- name: fire_3
+  model: fire_board
+  fire: true
+  x: -2.4789
+  y: -1.1879
+  yaw: 0.436332
+  bearing_deg: 205
+  dist_m: 3.0
+- name: apple_1
+  model: confuser_apple
+  fire: false
+  x: -2.3205
+  y: 0.5315
+  yaw: -0.174533
+  bearing_deg: 170
+  dist_m: 2.6
+- name: stop_1
+  model: confuser_stop
+  fire: false
+  x: -1.4987
+  y: -0.3859
+  yaw: 0.261799
+  bearing_deg: 195
+  dist_m: 1.8

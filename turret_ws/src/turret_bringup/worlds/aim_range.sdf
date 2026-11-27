@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<!--
+  aim_range: 정지 상태 조준 시험장 (4·5단계). 로봇은 원점, yaw 0 (base_link +x = 앞). 터렛 pan 0° = 로봇 후방(−x).
+  pan 축 = 로봇 기준 (0.24, 0.08). 판은 pan 축에서 방향·거리로 놓고 앞면(+x)이 pan 축을 보게 yaw를 줌.
+  ★ 이 파일은 config/aim_range_targets.yaml 과 같은 값 (둘 다 같은 스크립트로 만듦. 하나만 고치지 말 것)
+  불 판 3개 (판끼리 0.75 m 이상), 헷갈리는 그림 2개(사과, 정지 표지), 빨간 원기둥(소화기 흉내), 사람 모형 1개(인터록 시험용)
+  사람 모형: Gazebo Fuel "Standing person" (처음 실행 때 인터넷으로 받아 ~/.gz/fuel 에 저장)
+-->
+<sdf version="1.9">
+  <world name="aim_range">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.8 0.85 0.9 1</background>
+      <shadows>true</shadows>
+    </scene>
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.4 0.2 -0.9</direction>
+    </light>
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision"><geometry><plane><normal>0 0 1</normal><size>40 40</size></plane></geometry></collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>40 40</size></plane></geometry>
+          <material><ambient>0.55 0.55 0.55 1</ambient><diffuse>0.55 0.55 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 칸막이: 뒤쪽 벽(x = −3.6)과 왼쪽 벽(y = +2.2). 높이 1.0 m, 연한 베이지 -->
+    <model name="wall_back">
+      <static>true</static>
+      <pose>-3.6 0 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.05 5.0 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.05 5.0 1.0</size></box></geometry>
+          <material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="wall_left">
+      <static>true</static>
+      <pose>-1.2 2.2 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>4.8 0.05 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>4.8 0.05 1.0</size></box></geometry>
+          <material><ambient>0.85 0.82 0.75 1</ambient><diffuse>0.85 0.82 0.75 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <include>
+      <uri>model://fire_board</uri>
+      <name>fire_1</name>
+      <pose>-1.26 0.08 0 0 0 0.0</pose>   <!-- 방향 180°, pan 축에서 1.5 m -->
+    </include>
+    <include>
+      <uri>model://fire_board</uri>
+      <name>fire_2</name>
+      <pose>-1.7539 1.0098 0 0 0 -0.436332</pose>   <!-- 방향 155°, pan 축에서 2.2 m -->
+    </include>
+    <include>
+      <uri>model://fire_board</uri>
+      <name>fire_3</name>
+      <pose>-2.4789 -1.1879 0 0 0 0.436332</pose>   <!-- 방향 205°, pan 축에서 3.0 m -->
+    </include>
+    <include>
+      <uri>model://confuser_apple</uri>
+      <name>apple_1</name>
+      <pose>-2.3205 0.5315 0 0 0 -0.174533</pose>   <!-- 방향 170°, pan 축에서 2.6 m -->
+    </include>
+    <include>
+      <uri>model://confuser_stop</uri>
+      <name>stop_1</name>
+      <pose>-1.4987 -0.3859 0 0 0 0.261799</pose>   <!-- 방향 195°, pan 축에서 1.8 m -->
+    </include>
+
+    <!-- 빨간 원기둥 (소화기 흉내, 지름 0.16 m 높이 0.5 m): 방향 140°, 2.0 m -->
+    <model name="red_cylinder">
+      <static>true</static>
+      <pose>-1.2921 1.3656 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>0.08</radius><length>0.5</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.08</radius><length>0.5</length></cylinder></geometry>
+          <material><ambient>0.8 0.05 0.05 1</ambient><diffuse>0.8 0.05 0.05 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- 사람 모형 (레이저 인터록 시험용): 방향 230°, 3.2 m -->
+    <include>
+      <uri>https://fuel.gazebosim.org/1.0/OpenRobotics/models/Standing person</uri>
+      <name>person_1</name>
+      <pose>-1.8169 -2.3713 0 0 0 2.443461</pose>
+    </include>
+  </world>
+</sdf>

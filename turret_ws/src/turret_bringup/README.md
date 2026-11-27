@@ -14,6 +14,19 @@ source install/setup.bash
 
 ## 시뮬
 
+월드: `turret_check`(확인용, 불 판 2개), `aim_range`(정지 조준 시험장: 불 판 3·헷갈리는 그림 2·빨간 원기둥·사람 모형, 칸막이 벽 2개).
+`aim_range`의 판 위치는 `config/aim_range_targets.yaml`(참값 계산용)과 같은 값. 사람 모형은 Gazebo Fuel에서 처음 실행 때 받아 `~/.gz/fuel`에 저장됨.
+
+| 인자 | 기본 | 내용 |
+|---|---|---|
+| `world` | turret_check | `worlds/<이름>.sdf` |
+| `cam_model` | pinhole | pinhole \| wideangle (wideangle이면 aim_solver가 `config/sim_wideangle_camera_info.yaml` 사용) |
+| `driver` | true | turret_driver (backend sim) |
+| `stack` | true | fire_detector + aim_solver + laser_truth(`config/<world>_targets.yaml`이 있을 때) |
+| `distance_method` | plane | aim_solver 거리 추정 plane \| box |
+
+조준 평가: `ros2 run turret_aiming aim_eval --ros-args -p use_sim_time:=true -p trials:=20 -p tag:=oneshot -p targets_file:=$(ros2 pkg prefix turret_bringup)/share/turret_bringup/config/aim_range_targets.yaml`
+
 ```bash
 ros2 launch turret_bringup sim.launch.py                       # Gazebo 창 + RViz (기본: pinhole 카메라, CAD 메시)
 ros2 launch turret_bringup sim.launch.py cam_model:=wideangle  # 어안(equidistant) 카메라
@@ -46,7 +59,7 @@ ros2 topic pub --times 30 -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0
 | 파일 | 내용 |
 |---|---|
 | `launch/sim.launch.py` | Gazebo + 로봇 소환 + ros2_control 컨트롤러 + 브리지 + turret_driver(sim) + RViz |
-| `config/gz_bridge.yaml` | ros_gz_bridge 토픽 목록. 월드·로봇 이름이 바뀌면 바퀴 관절 상태 줄도 바꿀 것 |
+| `config/gz_bridge.yaml` | ros_gz_bridge 토픽 목록 |
 | `worlds/turret_check.sdf` | 확인용 최소 월드: 바닥 + 불 판 2개 (정후방 1.5 m, 160° 방향 2.0 m). 전체 시험 월드는 4단계 |
 | `rviz/sim.rviz` | 로봇 모델, TF, 터렛 카메라 영상 |
 

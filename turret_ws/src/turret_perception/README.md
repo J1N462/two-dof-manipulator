@@ -1,0 +1,36 @@
+# turret_perception — 불 검출
+
+`fire_detector` 노드. 검출기 설정은 turret_tools `config/fire_model.yaml`을 그대로 읽는다.
+`model_path`의 `fire.onnx`가 **없으면 HSV, 있으면 YOLO(ONNX Runtime)** 로 자동 전환 (turret_tools `make_fire_detector`). 지금은 모델이 없어 HSV.
+
+| 토픽 | 내용 |
+|---|---|
+| `/turret/fire/detections` | `vision_msgs/Detection2DArray` 이 프레임의 후보 전부 (원본 화소, header = 영상 시각) |
+| `/turret/fire/confirmed` | 같은 자리 근처에서 N프레임(`confirm_frames`, 기본 5) 연속 보인 목표 1개, 없으면 빈 배열 |
+| `/turret/fire/proc_ms` | 프레임당 처리 시간 |
+| `/turret/fire/debug_image` | 구독자가 있을 때만. 노랑 = 후보, 초록 = 확인된 목표, 빨강 = 색·모양으로 걸러짐 |
+
+어안 왜곡은 여기서 펴지 않는다. 원본 화소를 내고 `aim_solver`가 camera_info로 편다 (`intrinsics.py`: CameraInfo·yaml → turret_tools 형식).
+
+## HSV 후보 거르기 (학습 전 임시)
+
+색만 보면 빨강·주황 물체를 다 잡는다 (turret_tools README "한계"). 그래서 HSV일 때만 상자 안 '불 색 화소'의 구성과 모양으로 한 번 더 거른다.
+기준은 그림 파일에서 잰 값 (`config/perception.yaml` `hsv_filter.*`):
+
+| 그림 | 노랑(H 20~35) | 빨강(H 0~8) | 가로/세로 |
+|---|---|---|---|
+| fire.png (AI 불 그림) | 0.20 | 0.35 | 0.84 |
+| fire_noto.png | 0.23 | 0.12 | 0.79 |
+| negatives 8개 (고추·장미·사과·딸기·풍선·경광등·정지 표지·소화기) | 0.00~0.03 | 0.54~1.00 | 0.42~9.2 |
+| 기준 | ≥ 0.08 | ≤ 0.70 | 0.5~1.3 |
+
+- 시뮬(aim_range, 2026-11-27): 정지 표지·사과 판, 빨간 원기둥이 걸러지고 불 판 3개만 남음.
+  pan −40~40°(10° 간격) × tilt 0/8/16° = 27자세를 훑었을 때 확인된 목표가 가리킨 물체: pinhole fire_1 24·fire_2 3,
+  wideangle fire_1 27 → **헷갈리는 그림·빨간 원기둥·사람으로 가는 오탐 0회**. 자세별 후보 수 최대 3 (= 불 판 3개)
+- **실물 미검증**: 실제 카메라·조명·인쇄 색에서는 노랑이 줄거나 흰색으로 날 수 있음 → 실물 사진으로 다시 맞출 것. 그래도 YOLO 학습 전까지 시연 공간의 빨강·주황·노란 물체는 치울 것
+- YOLO로 바뀌면 이 거르기는 적용하지 않음
+
+## 시험
+
+`python3 -m pytest src/turret_perception/test -q` — 13개 통과: 모델 없으면 HSV, 불 그림 상자 크기·위치, negatives 8개 모두 걸러짐,
+빨간 막대 걸러짐, N프레임 확인·멀리 튀면 초기화, 거르기 끄면 정지 표지도 잡힘. 처리 시간: 시뮬 1280×720에서 평균 1.3~1.7 ms (개발 PC)

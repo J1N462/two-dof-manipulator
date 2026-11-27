@@ -1,0 +1,16 @@
+# Gazebo 광각 카메라(turret.xacro cam_model:=wideangle)용 카메라 정보. gz가 내는 /turret/camera_info 는 틀려서 이걸 씀
+# 렌즈: equidistant, scale_to_hfov, hfov 110°, 1280x720 → 반지름 r = f·θ, 화면 가로 끝(640 px)이 θ = 55°
+#   f = 640 / (55° rad) = 666.71 px. 정사각 화소라 fy = fx. 왜곡 계수 0 (OpenCV fisheye 모델에서 순수 equidistant)
+# ★ 계산값. 시뮬 영상에서 판 위치로 확인 (turret_bringup README)
+image_width: 1280
+image_height: 720
+camera_name: turret_camera_sim_wideangle
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [666.7145, 0.0, 640.0, 0.0, 666.7145, 360.0, 0.0, 0.0, 1.0]
+distortion_model: equidistant
+distortion_coefficients:
+  rows: 1
+  cols: 4
+  data: [0.0, 0.0, 0.0, 0.0]

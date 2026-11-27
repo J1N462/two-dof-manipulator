@@ -46,6 +46,7 @@
         <tf_topic>tf</tf_topic>
       </plugin>
       <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+        <topic>wheel_joint_states</topic>   <!-- 월드 이름과 상관없는 고정 토픽 (ros_gz_bridge가 /joint_states로) -->
         <joint_name>left_wheel_joint</joint_name>
         <joint_name>right_wheel_joint</joint_name>
       </plugin>

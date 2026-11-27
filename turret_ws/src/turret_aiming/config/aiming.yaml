@@ -1,0 +1,10 @@
+# aim_solver 파라미터. 그림 높이·조준점 비율은 turret_tools fire_model.yaml, 명령 한계는 turret.yaml
+aim_solver:
+  ros__parameters:
+    camera_info_source: topic     # topic | camera_info yaml 경로 (어안이면 distortion_model: equidistant)
+    camera_info_topic: /turret/camera_info
+    distance_method: plane        # plane(판 중심 높이 수평면) | box(그림 높이와 상자 높이)
+    aim_height_m: 0.20            # 판(그림) 중심 높이 [m] — 가정값. 실제 판을 만들면 재서 바꿀 것
+    camera_frame: turret_camera_optical_frame
+    laser_frame: turret_laser_link
+    turret_tools_dir: ""
