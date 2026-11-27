@@ -45,3 +45,15 @@
 - 따로 도는 스레드 + 초당 5회: 여전히 불 검출 초당 5~6장
 - ONNX 스레드 2개로 제한(turret_tools OnnxYolo의 세션만 바꿔 끼움): 불 검출 초당 19~22장, 사람 검출 평균 50 ms
 - **온보드 PC(i5, GPU 없음)에서는 다시 재야 함** (8단계)
+
+## YOLO 경로 (8단계, 2026-11-27)
+
+- `fire.onnx`가 생기면(fire_model.yaml `model_path`) 코드 수정 없이 YOLO로 바뀜. 불 모델은 아직 없어서 **공개 yolo11n(COCO)으로 경로만 확인** (시험 `test_switches_to_onnx_when_model_file_exists`)
+- YOLO일 때는 HSV 거르기를 적용하지 않음. ONNX 스레드 수 `onnx_threads`(기본 4)
+- CPU 추론 시간 (개발 PC Intel Core Ultra 5 225F 10코어, Gazebo 없이 단독, yolo11n 640, 1280×720 영상):
+
+  | ONNX 스레드 | 1 | 2 | 4 | 8 |
+  |---|---|---|---|---|
+  | 평균 | 64.2 ms | 35.4 ms | 22.7 ms | 17.5 ms |
+
+  HSV + 거르기: 1.7 ms/프레임. **온보드 PC(i5, GPU 없음)는 실물에서 다시 잴 것** — 불 YOLO와 사람 YOLO를 같이 돌리면 카메라 프레임률을 못 따라갈 수 있음

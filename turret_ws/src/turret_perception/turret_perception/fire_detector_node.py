@@ -25,7 +25,7 @@ from sensor_msgs.msg import Image
 from std_msgs.msg import Float32
 from vision_msgs.msg import Detection2D, Detection2DArray, ObjectHypothesisWithPose
 
-from .detector_core import FireDetectorCore
+from .detector_core import FireDetectorCore, limit_onnx_threads
 
 
 def to_bgr(m):
@@ -56,13 +56,14 @@ class FireDetector(Node):
                      "max_jump_px": 60.0, "frame_id_override": "", "stats_period_s": 10.0,
                      "hsv_filter.enabled": True, "hsv_filter.min_yellow": 0.08, "hsv_filter.max_red": 0.70,
                      "hsv_filter.aspect_range": [0.5, 1.3], "target_select": "center",
-                     "person.enabled": True, "person.rate_hz": 5.0, "person.conf": 0.4, "person.threads": 2}.items():
+                     "person.enabled": True, "person.rate_hz": 5.0, "person.conf": 0.4, "person.threads": 2,
+                     "onnx_threads": 4}.items():
             self.declare_parameter(k, v)
         P = lambda k: self.get_parameter(k).value  # noqa: E731
         flt = {"enabled": P("hsv_filter.enabled"), "min_yellow": P("hsv_filter.min_yellow"),
                "max_red": P("hsv_filter.max_red"), "aspect_range": tuple(P("hsv_filter.aspect_range"))}
         self.core = FireDetectorCore(P("turret_tools_dir"), P("force_hsv"), P("max_jump_px"), hsv_filter=flt,
-                                     select=P("target_select"))
+                                     select=P("target_select"), onnx_threads=P("onnx_threads"))
         self.frame_override = P("frame_id_override")
         self.get_logger().info(f"검출기 {self.core.kind} (모델 파일 {self.core.model_path}"
                                f"{' 있음' if self.core.kind == 'onnx' else ' 없음 → HSV'}), "
@@ -83,12 +84,8 @@ class FireDetector(Node):
                 self.person.conf = float(P("person.conf"))
                 # turret_tools OnnxYolo는 세션 옵션 없이 만들어 모든 코어를 씀 → Gazebo·불 검출이 밀려 초당 5장으로 떨어졌음.
                 # 같은 모델로 스레드 수만 제한한 세션을 다시 만들어 끼움 (turret_tools 코드는 그대로)
-                import onnxruntime as ort
-                so = ort.SessionOptions()
-                so.intra_op_num_threads, so.inter_op_num_threads = int(P("person.threads")), 1
                 mp = self.core.common.path(self.core.cfg.get("person_model_path", "models/yolo11n.onnx"))
-                self.person.sess = ort.InferenceSession(mp, so, providers=["CPUExecutionProvider"])
-                self.person.inp = self.person.sess.get_inputs()[0].name
+                limit_onnx_threads(self.person, mp, P("person.threads"))
             self.get_logger().info("사람 검출: " + ("yolo11n (COCO) → /turret/persons" if self.person else
                                                   "모델 없음 (turret_tools/models/yolo11n.onnx) → /turret/persons 안 냄 → 안전 노드가 레이저를 막음"))
         if self.person is not None:

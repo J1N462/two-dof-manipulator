@@ -18,6 +18,17 @@ import cv2
 import numpy as np
 from turret_driver.tools_path import find_turret_tools, import_tools_module
 
+def limit_onnx_threads(det, model_path, threads):
+    """turret_tools OnnxYolo는 세션 옵션 없이 만들어 모든 CPU 코어를 씀 → 같은 모델로 스레드 수만 제한한 세션을 다시 끼움.
+    (Gazebo·다른 노드와 같이 돌 때 불 검출이 초당 5장으로 떨어졌던 문제. turret_tools 코드는 그대로)"""
+    import onnxruntime as ort
+    so = ort.SessionOptions()
+    so.intra_op_num_threads, so.inter_op_num_threads = int(threads), 1
+    det.sess = ort.InferenceSession(model_path, so, providers=["CPUExecutionProvider"])
+    det.inp = det.sess.get_inputs()[0].name
+    return det
+
+
 DEFAULT_FILTER = {"enabled": True, "min_yellow": 0.08, "max_red": 0.70, "aspect_range": (0.5, 1.3)}
 
 
@@ -43,13 +54,16 @@ def passes(feat, flt):
 
 class FireDetectorCore:
     def __init__(self, tools_dir="", force_hsv=False, max_jump_px=60.0, confirm_frames=None, hsv_filter=None,
-                 select="largest"):
+                 select="largest", model_path=None, onnx_threads=4):
         self.tools_dir = find_turret_tools(tools_dir)
         self.common = import_tools_module(self.tools_dir, "common")
         self.cfg = self.common.load_yaml("fire_model.yaml")
-        self.det = self.common.make_fire_detector(self.cfg, force_hsv=force_hsv)
+        # model_path: 시험용 덮어쓰기 (평소엔 fire_model.yaml model_path 그대로)
+        self.det = self.common.make_fire_detector(self.cfg, force_hsv=force_hsv, model_path=model_path)
         self.kind = self.det.name                         # "hsv" | "onnx"
-        self.model_path = os.path.realpath(self.common.path(self.cfg["model_path"]))
+        self.model_path = os.path.realpath(self.common.path(model_path or self.cfg["model_path"]))
+        if self.kind == "onnx" and onnx_threads:
+            limit_onnx_threads(self.det, self.model_path, onnx_threads)
         n = int(confirm_frames or self.cfg.get("confirm_frames", 5))
         self.filter = self.common.ConfirmFilter(n=n, max_jump_px=max_jump_px)
         self.n_confirm = n

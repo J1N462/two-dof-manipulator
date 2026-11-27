@@ -79,3 +79,16 @@ def test_filter_can_be_disabled():
     c = FireDetectorCore(force_hsv=True, hsv_filter={"enabled": False})
     stop = os.path.join(EMOJI, "negatives", "emoji_u1f6d1.png")
     assert len(c.process(scene([(stop, 640, 360, 120)]))[0]) == 1      # 끄면 색만 봄 → 정지 표지도 잡힘
+
+
+YOLO11N = os.path.join(TOOLS, "models", "yolo11n.onnx")
+
+
+@pytest.mark.skipif(not os.path.exists(YOLO11N), reason="models/yolo11n.onnx 없음")
+def test_switches_to_onnx_when_model_file_exists():
+    """model_path에 onnx 파일이 있으면 코드 수정 없이 YOLO(ONNX)로 바뀜 — 공개 yolo11n으로 경로만 확인 (불 모델 아님)"""
+    c = FireDetectorCore(model_path="models/yolo11n.onnx", confirm_frames=1)
+    assert c.kind == "onnx" and c.det.sess.get_session_options().intra_op_num_threads == 4
+    dets, _, ms = c.process(scene([(FIRE, 640, 360, 120)]))
+    assert isinstance(dets, list) and ms > 0           # 추론이 돌고 같은 형식으로 나옴
+    assert c.rejected == []                             # HSV 거르기는 YOLO에 적용 안 함

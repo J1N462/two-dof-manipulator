@@ -19,3 +19,4 @@ fire_detector:
     person.rate_hz: 5.0           # 따로 도는 스레드에서 최대 이 횟수/초 (CPU 부담. 안전 노드는 0.5 s 안에 와야 함)
     person.conf: 0.4
     person.threads: 2             # ONNX Runtime 스레드 수 (기본값이면 모든 코어를 써서 다른 노드가 밀림)
+    onnx_threads: 4               # fire.onnx(YOLO)일 때 ONNX Runtime 스레드 수
