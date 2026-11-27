@@ -15,6 +15,7 @@
   /cmd_vel → 바퀴 구동, /odom, /tf (odom → base_footprint)
   driver:=true  turret_driver(backend sim): /turret/cmd_angles → 위치 컨트롤러, /turret/joint_states, /turret/status
                 ★ 터렛은 /turret/cmd_angles 로 움직일 것
+  mission:=fake turret_mission(상태머신) + fake_mission(5 m 왕복). world:=corridor 와 같이
   stack:=true   fire_detector → /turret/fire/*, aim_solver → /turret/aim,
                 laser_truth → /turret/sim/laser_truth, /turret/sim/laser_marker (config/<world>_targets.yaml 이 있을 때)
 ※ 시뮬 전용. 실물 미검증.
@@ -66,7 +67,8 @@ def launch_setup(context):
              parameters=[{"config_file": os.path.join(here, "config", "gz_bridge.yaml"), **sim_time}]),
     ]
     spawn = Node(package="ros_gz_sim", executable="create", output="screen",
-                 arguments=["-topic", "robot_description", "-name", ROBOT, "-z", "0.01"])
+                 arguments=["-topic", "robot_description", "-name", ROBOT, "-x", A("spawn_x"), "-y", A("spawn_y"),
+                            "-z", "0.01", "-Y", A("spawn_yaw")])
 
     def spawner(name, *extra):
         return Node(package="controller_manager", executable="spawner", output="screen",
@@ -92,7 +94,19 @@ def launch_setup(context):
         targets = os.path.join(here, "config", f"{world_name}_targets.yaml")
         if os.path.exists(targets):
             acts.append(Node(package="turret_aiming", executable="laser_truth", name="laser_truth", output="screen",
-                             parameters=[{"targets_file": targets, **sim_time}]))
+                             parameters=[{"targets_file": targets, "ground_truth_topic": "/ground_truth/odom", **sim_time}]))
+    if A("mission") == "fake":
+        acts.append(Node(package="turret_mission", executable="turret_mission", name="turret_mission", output="screen",
+                         parameters=[os.path.join(get_package_share_directory("turret_mission"), "config", "mission.yaml"),
+                                     {"nav_interface.mode": A("nav_mode"), "aim.method": A("aim_method"),
+                                      "odom_topic": "/ground_truth/odom",   # Nav2 위치 추정 대신 (바퀴 odom은 시뮬에서 크게 틀어짐)
+                                      "fire_enabled": on("fire_enabled"), "results_tag": A("results_tag"), **sim_time}]))
+        acts.append(Node(package="turret_mission", executable="fake_mission", name="fake_mission", output="screen",
+                         parameters=[{"mode": "topic" if A("nav_mode") == "topic" else "action", **sim_time}]))
+    # 월드 → odom = 소환 자세 → RViz에서 참값 마커(world)와 odom을 같이 보기 위한 고정 변환. 시뮬 전용
+    acts.append(Node(package="tf2_ros", executable="static_transform_publisher", output="log",
+                     arguments=["--x", A("spawn_x"), "--y", A("spawn_y"), "--yaw", A("spawn_yaw"),
+                                "--frame-id", "world", "--child-frame-id", "odom"], parameters=[sim_time]))
     if on("rviz"):
         acts.append(Node(package="rviz2", executable="rviz2", output="log",
                          arguments=["-d", os.path.join(here, "rviz", "sim.rviz")], parameters=[sim_time]))
@@ -110,5 +124,13 @@ def generate_launch_description():
         DeclareLaunchArgument("driver", default_value="true", description="turret_driver(backend sim)"),
         DeclareLaunchArgument("stack", default_value="true", description="fire_detector + aim_solver + laser_truth"),
         DeclareLaunchArgument("distance_method", default_value="plane", description="aim_solver 거리 추정: plane | box"),
+        DeclareLaunchArgument("spawn_x", default_value="0.0", description="로봇 소환 위치 (월드) — odom 원점이 됨"),
+        DeclareLaunchArgument("spawn_y", default_value="0.0"),
+        DeclareLaunchArgument("spawn_yaw", default_value="0.0"),
+        DeclareLaunchArgument("mission", default_value="none", description="none | fake (turret_mission + 가짜 미션)"),
+        DeclareLaunchArgument("nav_mode", default_value="both", description="turret_mission nav_interface.mode: action | topic | both"),
+        DeclareLaunchArgument("aim_method", default_value="oneshot", description="oneshot | servo"),
+        DeclareLaunchArgument("fire_enabled", default_value="false", description="미션이 조사를 요청할지 (레이저는 안전 노드가 켬)"),
+        DeclareLaunchArgument("results_tag", default_value="", description="주면 results/mission_<tag>.csv"),
         OpaqueFunction(function=launch_setup),
     ])

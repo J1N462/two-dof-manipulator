@@ -20,5 +20,7 @@
   <exec_depend>turret_driver</exec_depend>
   <exec_depend>turret_perception</exec_depend>
   <exec_depend>turret_aiming</exec_depend>
+  <exec_depend>turret_mission</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

@@ -1,6 +1,6 @@
-# aim_range 월드의 판 위치 (월드 좌표). worlds/aim_range.sdf 와 같은 값 — 같은 스크립트로 만듦
+# aim_range 월드의 판 위치 (월드 좌표). worlds/aim_range.sdf 와 같은 값 — tools/make_worlds.py 가 만듦
 # board.center_z = 판(그림) 중심 높이, front_x = 판 원점에서 그림 평면까지 (model.sdf front visual pose x),
-# half_w/half_h = 판 반폭·반높이. 레이저 참값 계산(laser_truth)이 씀
+# half_w/half_h = 판 반폭·반높이. 레이저 참값 계산(laser_truth)이 씀. objects = 판이 아닌 물체(오탐 확인용)
 world: aim_range
 robot_spawn:
   x: 0.0
@@ -52,3 +52,10 @@ targets:
   yaw: 0.261799
   bearing_deg: 195
   dist_m: 1.8
+objects:
+- name: red_cylinder
+  x: -1.2921
+  y: 1.3656
+- name: person_1
+  x: -1.8169
+  y: -2.3713

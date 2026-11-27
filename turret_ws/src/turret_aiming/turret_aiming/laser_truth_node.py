@@ -1,7 +1,9 @@
 """laser_truth — (시뮬 전용) 레이저 광선과 판의 교차점 = 참값
 
-판 위치는 turret_bringup/config/<월드>_targets.yaml (월드 SDF와 같은 값). 로봇은 robot_spawn 자세에 소환되었고
-odom 원점 = 소환 자세라고 가정 (DiffDrive odom). 레이저 광선 = TF odom → turret_laser_link 의 x축.
+판 위치는 turret_bringup/config/<월드>_targets.yaml (월드 SDF와 같은 값).
+레이저 광선 = (로봇 자세) × TF base_footprint → turret_laser_link 의 x축. 로봇 자세는
+  ground_truth_topic 을 주면 gz 참값 자세(/ground_truth/odom, 월드 좌표 — 움직이는 시험용),
+  비우면 TF odom → base_footprint (odom 원점 = 소환 자세 robot_spawn 이라고 가정, 바퀴 odom이라 미끄러지면 틀어짐)
 출력  /turret/sim/laser_truth   std_msgs/String (JSON)
         hit: 맞은 판 이름 또는 null, dh_mm/dv_mm: 그 판 중심에서 가로(판의 왼쪽 +)·세로(위 +) 차이,
         nearest: 레이저 방향과 가장 가까운 판, err_deg: 그 판 중심까지의 각도 차, laser_on
@@ -76,9 +78,17 @@ class LaserTruth(Node):
         self.declare_parameter("targets_file", "")
         self.declare_parameter("odom_frame", "odom")
         self.declare_parameter("laser_frame", "turret_laser_link")
+        self.declare_parameter("ground_truth_topic", "")
         with open(self.get_parameter("targets_file").value, encoding="utf-8") as fh:
             self.cfg = yaml.safe_load(fh)
-        self.boards = boards_in_odom(self.cfg)
+        self.gt_topic = self.get_parameter("ground_truth_topic").value
+        self.gt = None
+        if self.gt_topic:                                        # 월드 좌표 그대로 (소환 자세 보정 없음)
+            self.boards = boards_in_odom(dict(self.cfg, robot_spawn={"x": 0.0, "y": 0.0, "yaw": 0.0}))
+            from nav_msgs.msg import Odometry
+            self.create_subscription(Odometry, self.gt_topic, lambda m: setattr(self, "gt", m), 10)
+        else:
+            self.boards = boards_in_odom(self.cfg)
         self.odom = self.get_parameter("odom_frame").value
         self.laser = self.get_parameter("laser_frame").value
         self.tfb = Buffer()
@@ -92,24 +102,33 @@ class LaserTruth(Node):
 
     def tick(self):
         try:
-            tf = self.tfb.lookup_transform(self.odom, self.laser, rclpy.time.Time())
+            if self.gt_topic:
+                if self.gt is None:
+                    return
+                tf = self.tfb.lookup_transform("base_footprint", self.laser, rclpy.time.Time())
+                ps = self.gt.pose.pose
+                Rb = quat_to_R(ps.orientation)
+                tb = np.array([ps.position.x, ps.position.y, ps.position.z])
+            else:
+                tf = self.tfb.lookup_transform(self.odom, self.laser, rclpy.time.Time())
+                Rb, tb = np.eye(3), np.zeros(3)
         except Exception:  # noqa: BLE001
             return
         tr = tf.transform
-        o = np.array([tr.translation.x, tr.translation.y, tr.translation.z])
-        d = quat_to_R(tr.rotation)[:, 0]
+        o = Rb @ np.array([tr.translation.x, tr.translation.y, tr.translation.z]) + tb
+        d = Rb @ quat_to_R(tr.rotation)[:, 0]
         r = truth(o, d, self.boards, self.cfg["board"]["half_w"], self.cfg["board"]["half_h"])
         r["laser_on"] = bool(self.laser_on)
         r["stamp"] = tf.header.stamp.sec + tf.header.stamp.nanosec * 1e-9
         self.pub.publish(String(data=json.dumps(r, ensure_ascii=False)))
         end = np.array(r["point"]) if r["hit"] else o + 6.0 * d
         line = Marker(type=Marker.LINE_LIST, action=Marker.ADD, id=0, ns="laser")
-        line.header.frame_id = self.odom
+        line.header.frame_id = "world" if self.gt_topic else self.odom
         line.scale.x = 0.006
         line.color.r, line.color.g, line.color.b, line.color.a = (1.0, 0.1, 0.1, 1.0) if self.laser_on else (0.6, 0.6, 0.6, 0.6)
         line.points = [Point(x=float(o[0]), y=float(o[1]), z=float(o[2])), Point(x=float(end[0]), y=float(end[1]), z=float(end[2]))]
         dot = Marker(type=Marker.SPHERE, action=Marker.ADD if r["hit"] else Marker.DELETE, id=1, ns="laser")
-        dot.header.frame_id = self.odom
+        dot.header.frame_id = "world" if self.gt_topic else self.odom
         dot.pose.position = line.points[1]
         dot.scale.x = dot.scale.y = dot.scale.z = 0.03
         dot.color.r, dot.color.a = 1.0, 1.0

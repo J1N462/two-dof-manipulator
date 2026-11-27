@@ -1,0 +1,36 @@
+# turret_mission 파라미터. 값은 전부 가정값 (TASK.md 4절) — 팀 미션·실측이 오면 바꿀 것
+turret_mission:
+  ros__parameters:
+    nav_interface.mode: both      # action | topic | both : 정지 후 재출발까지를 액션으로 받을지, 토픽으로 받을지
+    odom_topic: /odom              # 로봇 자세 (실물: Nav2 위치 추정 토픽. 시뮬 launch는 /ground_truth/odom)
+    robot_stopped_speed: 0.02     # [m/s] 이보다 느린 상태가 hold_s 동안이면 멈춘 것으로 봄 (예비 판단)
+    robot_stopped_hold_s: 0.3
+    scan.pan_deg: 40.0            # 스캔 pan 범위 ±. 명령 한계 ±44° 안
+    scan.rate_deg_s: 30.0
+    scan.tilt_deg: 10.0
+    stop.latency_s: 0.3           # 정지 요청을 내고 로봇이 감속을 시작할 때까지 (검출·통신·미션 지연 가정)
+    stop.decel: 0.5               # [m/s²] 로봇 감속도 가정
+    stop.max_pan_deg: 38.0        # 멈출 자리에서 목표가 이 pan 안에 있어야 (한계 44°에 여유)
+    stop.min_dist: 1.5            # [m] 판까지 이보다 가까우면 tilt 한계로 못 맞힘 (check_turret ⑤)
+    stop.max_dist: 3.5
+    stop.wait_timeout_s: 10.0
+    lost_timeout_s: 1.0           # 이동 중 이만큼 못 보면 스캔으로
+    settle.px: 3.0                # 정지 후 목표 화소가 이 안에서 settle.frames 프레임 머물면 '가라앉음'
+    settle.frames: 5
+    settle.min_s: 0.3
+    settle.timeout_s: 3.0
+    reacquire.timeout_s: 4.0
+    aim.method: oneshot           # oneshot | servo
+    aim.timeout_s: 6.0
+    servo.gain: 0.6               # turret_tools turret.yaml servo: 와 같은 값
+    servo.max_step_deg: 5.0
+    servo.tol_deg: 0.3
+    servo.hold_frames: 5
+    fire_enabled: false           # true여도 레이저는 안전 노드가 모든 조건을 확인해야 켜짐
+    fire.duration_s: 1.0          # 1회 조사 시간 (안전 노드의 최대 조사 시간 1 s 이하)
+    safety_timeout_s: 2.0
+    verify.max_error_deg: 1.0
+    memory_radius_m: 0.6          # 처리한 불 근처(이 반경)는 다시 멈추지 않음
+    results_tag: ""               # 주면 turret_ws/results/mission_<tag>.csv
+    pan_axis: [0.24, 0.08]        # pan 축 위치 (base_footprint 기준, URDF와 같게)
+    mount_yaw: 3.141592653589793  # pan 0° 방향 = 로봇 후방

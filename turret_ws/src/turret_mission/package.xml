@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>turret_mission</name>
+  <version>0.1.0</version>
+  <description>터렛 미션 상태머신(스캔·정지 요청·안정·재탐색·조준·안전 확인·조사), 액션 서버 /turret/engage_fire, 시뮬용 가짜 미션</description>
+  <maintainer email="todo@example.com">jina</maintainer>
+  <license>TODO</license>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>turret_interfaces</exec_depend>
+  <exec_depend>turret_driver</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>

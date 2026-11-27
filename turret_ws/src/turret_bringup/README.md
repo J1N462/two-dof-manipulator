@@ -14,7 +14,11 @@ source install/setup.bash
 
 ## 시뮬
 
-월드: `turret_check`(확인용, 불 판 2개), `aim_range`(정지 조준 시험장: 불 판 3·헷갈리는 그림 2·빨간 원기둥·사람 모형, 칸막이 벽 2개).
+월드: `turret_check`(확인용, 불 판 2개), `aim_range`(정지 조준 시험장: 불 판 3·헷갈리는 그림 2·빨간 원기둥·사람 모형, 칸막이 벽 2개),
+`corridor`(미션 시험: 복도, 불 판 2·정지 표지·빨간 원기둥, 사람은 출발점 뒤). `aim_range`·`corridor`는 `tools/make_worlds.py`가 만듦 (판 위치를 한 곳에서).
+
+미션: `ros2 launch turret_bringup sim.launch.py world:=corridor mission:=fake [nav_mode:=action|topic|both] [aim_method:=oneshot|servo] [fire_enabled:=true] [results_tag:=이름]`
+소환 자세 `spawn_x/spawn_y/spawn_yaw` (world → odom 고정 변환도 같이). 시뮬 자세 참값 `/ground_truth/odom` (gz OdometryPublisher)
 `aim_range`의 판 위치는 `config/aim_range_targets.yaml`(참값 계산용)과 같은 값. 사람 모형은 Gazebo Fuel에서 처음 실행 때 받아 `~/.gz/fuel`에 저장됨.
 
 | 인자 | 기본 | 내용 |

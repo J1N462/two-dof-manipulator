@@ -2,8 +2,8 @@
 <!--
   aim_range: 정지 상태 조준 시험장 (4·5단계). 로봇은 원점, yaw 0 (base_link +x = 앞). 터렛 pan 0° = 로봇 후방(−x).
   pan 축 = 로봇 기준 (0.24, 0.08). 판은 pan 축에서 방향·거리로 놓고 앞면(+x)이 pan 축을 보게 yaw를 줌.
-  ★ 이 파일은 config/aim_range_targets.yaml 과 같은 값 (둘 다 같은 스크립트로 만듦. 하나만 고치지 말 것)
   불 판 3개 (판끼리 0.75 m 이상), 헷갈리는 그림 2개(사과, 정지 표지), 빨간 원기둥(소화기 흉내), 사람 모형 1개(인터록 시험용)
+  ★ tools/make_worlds.py 가 만든 파일. config/aim_range_targets.yaml 과 같은 값 — 손으로 고치지 말고 스크립트를 고칠 것
   사람 모형: Gazebo Fuel "Standing person" (처음 실행 때 인터넷으로 받아 ~/.gz/fuel 에 저장)
 -->
 <sdf version="1.9">
@@ -44,7 +44,7 @@
     <!-- 칸막이: 뒤쪽 벽(x = −3.6)과 왼쪽 벽(y = +2.2). 높이 1.0 m, 연한 베이지 -->
     <model name="wall_back">
       <static>true</static>
-      <pose>-3.6 0 0.5 0 0 0</pose>
+      <pose>-3.6 0 0.5 0 0 0.0</pose>
       <link name="link">
         <collision name="c"><geometry><box><size>0.05 5.0 1.0</size></box></geometry></collision>
         <visual name="v"><geometry><box><size>0.05 5.0 1.0</size></box></geometry>
@@ -53,7 +53,7 @@
     </model>
     <model name="wall_left">
       <static>true</static>
-      <pose>-1.2 2.2 0.5 0 0 0</pose>
+      <pose>-1.2 2.2 0.5 0 0 0.0</pose>
       <link name="link">
         <collision name="c"><geometry><box><size>4.8 0.05 1.0</size></box></geometry></collision>
         <visual name="v"><geometry><box><size>4.8 0.05 1.0</size></box></geometry>
