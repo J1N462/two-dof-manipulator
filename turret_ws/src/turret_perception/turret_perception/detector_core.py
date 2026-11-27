@@ -42,7 +42,8 @@ def passes(feat, flt):
 
 
 class FireDetectorCore:
-    def __init__(self, tools_dir="", force_hsv=False, max_jump_px=60.0, confirm_frames=None, hsv_filter=None):
+    def __init__(self, tools_dir="", force_hsv=False, max_jump_px=60.0, confirm_frames=None, hsv_filter=None,
+                 select="largest"):
         self.tools_dir = find_turret_tools(tools_dir)
         self.common = import_tools_module(self.tools_dir, "common")
         self.cfg = self.common.load_yaml("fire_model.yaml")
@@ -55,10 +56,13 @@ class FireDetectorCore:
         self.hsv_filter = dict(DEFAULT_FILTER, **(hsv_filter or {}))
         self.ranges = self.cfg["hsv"]["ranges"]
         self.rejected = []
+        self.select = select               # largest | center
 
     def process(self, bgr):
         """→ (검출 목록 [(x1,y1,x2,y2,score,cls)], 확인된 목표 또는 None, 처리 시간 ms)
-        목표 = 목록의 첫 번째 (HSV: 가장 큰 덩어리, YOLO: 점수가 가장 높은 것). 걸러진 후보는 self.rejected"""
+        목표: select = largest → 목록의 첫 번째 (HSV: 가장 큰 덩어리, YOLO: 점수가 가장 높은 것)
+              select = center  → 화면 가운데에 가장 가까운 후보 (지금 보고 있는 불을 계속 따라가게)
+        걸러진 후보는 self.rejected"""
         t0 = time.perf_counter()
         dets = self.det.detect(bgr)
         self.rejected = []
@@ -68,6 +72,9 @@ class FireDetectorCore:
             for d in dets:
                 (keep if passes(color_shape_features(hsv, d, self.ranges), self.hsv_filter) else self.rejected).append(d)
             dets = keep
+        if dets and self.select == "center":
+            h, w = bgr.shape[:2]
+            dets = sorted(dets, key=lambda d: ((d[0] + d[2]) / 2 - w / 2) ** 2 + ((d[1] + d[3]) / 2 - h / 2) ** 2)
         best = dets[0] if dets else None
         center = None if best is None else ((best[0] + best[2]) / 2.0, (best[1] + best[3]) / 2.0)
         ok = self.filter.update(center)

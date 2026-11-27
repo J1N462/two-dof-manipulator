@@ -8,3 +8,4 @@ aim_solver:
     camera_frame: turret_camera_optical_frame
     laser_frame: turret_laser_link
     turret_tools_dir: ""
+    laser_ref_source: urdf        # 레이저 기준 화소: urdf(시뮬, URDF 레이저 위치로 계산) | turret_tools laser_calib.yaml 경로(실물)

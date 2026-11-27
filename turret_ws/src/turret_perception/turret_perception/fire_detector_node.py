@@ -53,12 +53,13 @@ class FireDetector(Node):
         for k, v in {"image_topic": "/turret/image_raw", "turret_tools_dir": "", "force_hsv": False,
                      "max_jump_px": 60.0, "frame_id_override": "", "stats_period_s": 10.0,
                      "hsv_filter.enabled": True, "hsv_filter.min_yellow": 0.08, "hsv_filter.max_red": 0.70,
-                     "hsv_filter.aspect_range": [0.5, 1.3]}.items():
+                     "hsv_filter.aspect_range": [0.5, 1.3], "target_select": "center"}.items():
             self.declare_parameter(k, v)
         P = lambda k: self.get_parameter(k).value  # noqa: E731
         flt = {"enabled": P("hsv_filter.enabled"), "min_yellow": P("hsv_filter.min_yellow"),
                "max_red": P("hsv_filter.max_red"), "aspect_range": tuple(P("hsv_filter.aspect_range"))}
-        self.core = FireDetectorCore(P("turret_tools_dir"), P("force_hsv"), P("max_jump_px"), hsv_filter=flt)
+        self.core = FireDetectorCore(P("turret_tools_dir"), P("force_hsv"), P("max_jump_px"), hsv_filter=flt,
+                                     select=P("target_select"))
         self.frame_override = P("frame_id_override")
         self.get_logger().info(f"검출기 {self.core.kind} (모델 파일 {self.core.model_path}"
                                f"{' 있음' if self.core.kind == 'onnx' else ' 없음 → HSV'}), "

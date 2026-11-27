@@ -15,7 +15,9 @@
 import bisect
 import math
 
+import numpy as np
 import rclpy
+import yaml
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
@@ -31,7 +33,7 @@ from .kinematics import UrdfChain, laser_q, ray_angle_deg, solve_laser
 
 PARAMS = {"camera_info_source": "topic", "camera_info_topic": "/turret/camera_info", "distance_method": "plane",
           "aim_height_m": 0.20, "camera_frame": "turret_camera_optical_frame", "laser_frame": "turret_laser_link",
-          "turret_tools_dir": ""}
+          "turret_tools_dir": "", "laser_ref_source": "urdf"}
 
 
 class AimSolver(Node):
@@ -50,6 +52,12 @@ class AimSolver(Node):
         self.method = P("distance_method")
         self.aim_h = float(P("aim_height_m"))
         self.cam_frame, self.laser_frame = P("camera_frame"), P("laser_frame")
+        self.laser_ref = P("laser_ref_source")      # urdf | laser_calib.yaml 경로 (turret_tools 10_calib_laser.py 결과)
+        self.laser_calib = None
+        if self.laser_ref != "urdf":
+            self.laser_calib = load_tools_yaml_path(self.laser_ref)
+            if self.laser_calib.get("space", "undistorted_px") != "undistorted_px":
+                raise ValueError("laser_calib은 space: undistorted_px 여야 함")
         self.chain = None
         self.intr = None
         self.js_t, self.js_q = [], []           # 관절 상태 기록 (시각, (pan, tilt) rad)
@@ -91,9 +99,35 @@ class AimSolver(Node):
         j = min(cands, key=lambda k: abs(self.js_t[k] - t))
         return self.js_q[j]
 
+    def laser_ref_px(self, T_opt, q_img, depth):
+        """거리(광축 깊이) depth에서 레이저 점이 찍힐 화소 (왜곡을 편 좌표).
+        urdf: 레이저 광선을 카메라 광학 프레임으로 옮겨 깊이 depth 평면과 교차 → 핀홀 투영 (= 10번 보정이 재는 u_inf + a/d 모델)
+        파일: turret_tools laser_calib.yaml 의 u = u_inf + a/d, v = v_inf + b/d"""
+        if self.laser_calib is not None:
+            return self.common.laser_ref_pixel(depth, self.laser_calib)
+        TL = self.chain.fk(self.laser_frame, laser_q(*q_img))
+        Ti = np.linalg.inv(T_opt) @ TL
+        o, d = Ti[:3, 3], Ti[:3, 0]
+        P = o + d * (depth - o[2]) / d[2]
+        K = self.intr["K"]
+        return K[0, 0] * P[0] / P[2] + K[0, 2], K[1, 1] * P[1] / P[2] + K[1, 2]
+
+    def servo_terms(self, s, T_opt, q_img, target):
+        """비주얼 서보잉 오차: 목표 화소와 레이저 기준 화소를 각도로 바꿔 뺌 (영상 시각 기준)"""
+        depth = float((np.linalg.inv(T_opt) @ np.r_[target, 1.0])[2])
+        ul, vl = self.laser_ref_px(T_opt, q_img, depth)
+        ut, vt = self.common.to_undist_px(s.u, s.v, self.intr)
+        K = self.intr["K"]
+        pt, tt = self.common.undist_px_to_angles(ut, vt, K)
+        pl, tl = self.common.undist_px_to_angles(ul, vl, K)
+        s.servo_dpan, s.servo_dtilt = math.radians(pt - pl), math.radians(tt - tl)
+        s.servo_err_deg = math.hypot(pt - pl, tt - tl)
+        s.img_pan, s.img_tilt = q_img
+        s.laser_u, s.laser_v = ul, vl
+
     def on_det(self, m):
         s = AimSolution(header=m.header)
-        s.dist_plane_m = s.dist_box_m = s.error_deg = -1.0
+        s.dist_plane_m = s.dist_box_m = s.error_deg = s.servo_err_deg = -1.0
         s.method = self.method
         if not m.detections:
             s.reason = "확인된 불 없음"
@@ -118,6 +152,7 @@ class AimSolver(Node):
             s.reason = f"거리 추정 실패 ({self.method})"
             return self.pub.publish(s)
         s.target.x, s.target.y, s.target.z = (float(v) for v in target)
+        self.servo_terms(s, T, q_img, target)
         pan, tilt, miss = solve_laser(self.chain, target, q_now, self.laser_frame)
         s.pan, s.tilt = pan, tilt
         s.error_deg = ray_angle_deg(self.chain, laser_q(*q_now), target, self.laser_frame)
@@ -144,3 +179,8 @@ def main():
         if rclpy.ok():
             rclpy.shutdown()
 
+
+
+def load_tools_yaml_path(path):
+    with open(path, encoding="utf-8") as fh:
+        return yaml.safe_load(fh)

@@ -6,7 +6,8 @@ fire_detector:
     force_hsv: false              # true면 fire.onnx가 있어도 HSV
     max_jump_px: 60.0             # 확인 필터: 프레임 사이 목표 중심이 이보다 멀리 튀면 처음부터
     frame_id_override: ""         # Gazebo 광각 카메라는 frame_id가 gz 내부 이름이라 launch가 turret_camera_optical_frame으로 줌
-    stats_period_s: 10.0          # 처리 시간 요약을 로그로 내는 주기
+    stats_period_s: 10.0
+    target_select: center         # 목표: center(화면 가운데에 가장 가까운 후보) | largest(가장 큰 것)          # 처리 시간 요약을 로그로 내는 주기
     # HSV 후보 거르기 (HSV일 때만, 학습 전 임시). 기준값은 그림 파일에서 잰 값 → 실물 카메라에서 다시 맞출 것
     #   fire.png: 노랑 0.20 빨강 0.35 가로/세로 0.84 | negatives 8개: 노랑 0.00~0.03 빨강 0.54~1.00 (turret_perception README)
     hsv_filter.enabled: true
