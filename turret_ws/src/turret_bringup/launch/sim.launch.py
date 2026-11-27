@@ -16,7 +16,7 @@
   driver:=true  turret_driver(backend sim): /turret/cmd_angles → 위치 컨트롤러, /turret/joint_states, /turret/status
                 ★ 터렛은 /turret/cmd_angles 로 움직일 것
   mission:=fake turret_mission(상태머신) + fake_mission(5 m 왕복). world:=corridor 와 같이
-  stack:=true   fire_detector → /turret/fire/*, aim_solver → /turret/aim,
+  stack:=true   fire_detector → /turret/fire/*, /turret/persons, aim_solver → /turret/aim, turret_safety(인터록),
                 laser_truth → /turret/sim/laser_truth, /turret/sim/laser_marker (config/<world>_targets.yaml 이 있을 때)
 ※ 시뮬 전용. 실물 미검증.
 """
@@ -25,7 +25,8 @@ import subprocess
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import (AppendEnvironmentVariable, DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction,
+from launch.actions import (AppendEnvironmentVariable, DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
+                            OpaqueFunction,
                             RegisterEventHandler)
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -95,6 +96,13 @@ def launch_setup(context):
         if os.path.exists(targets):
             acts.append(Node(package="turret_aiming", executable="laser_truth", name="laser_truth", output="screen",
                              parameters=[{"targets_file": targets, "ground_truth_topic": "/ground_truth/odom", **sim_time}]))
+    if on("stack"):
+        acts.append(Node(package="turret_safety", executable="turret_safety", name="turret_safety", output="screen",
+                         parameters=[os.path.join(get_package_share_directory("turret_safety"), "config", "safety.yaml"),
+                                     {"armed": on("fire_enabled"), **sim_time}]))
+        if on("fire_enabled"):   # 실물 아밍 스위치 대신 (시뮬 전용). 실물은 하드웨어 스위치 입력이 이 토픽으로 와야 함
+            acts.append(ExecuteProcess(cmd=["ros2", "topic", "pub", "-r", "5", "/turret/arm_switch", "std_msgs/msg/Bool",
+                                            "{data: true}"], output="log"))
     if A("mission") == "fake":
         acts.append(Node(package="turret_mission", executable="turret_mission", name="turret_mission", output="screen",
                          parameters=[os.path.join(get_package_share_directory("turret_mission"), "config", "mission.yaml"),

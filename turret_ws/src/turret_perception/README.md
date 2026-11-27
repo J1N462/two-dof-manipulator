@@ -8,6 +8,7 @@
 | `/turret/fire/detections` | `vision_msgs/Detection2DArray` 이 프레임의 후보 전부 (원본 화소, header = 영상 시각) |
 | `/turret/fire/confirmed` | 같은 자리 근처에서 N프레임(`confirm_frames`, 기본 5) 연속 보인 목표 1개, 없으면 빈 배열 |
 | `/turret/fire/proc_ms` | 프레임당 처리 시간 |
+| `/turret/persons` | 사람 (COCO yolo11n, 따로 도는 스레드, 최대 5 Hz, ONNX 2스레드). 모델이 없으면 안 냄 → 안전 노드가 레이저를 막음 |
 | `/turret/fire/debug_image` | 구독자가 있을 때만. 노랑 = 후보, 초록 = 확인된 목표, 빨강 = 색·모양으로 걸러짐 |
 
 어안 왜곡은 여기서 펴지 않는다. 원본 화소를 내고 `aim_solver`가 camera_info로 편다 (`intrinsics.py`: CameraInfo·yaml → turret_tools 형식).
@@ -37,3 +38,10 @@
 
 `python3 -m pytest src/turret_perception/test -q` — 13개 통과: 모델 없으면 HSV, 불 그림 상자 크기·위치, negatives 8개 모두 걸러짐,
 빨간 막대 걸러짐, N프레임 확인·멀리 튀면 초기화, 거르기 끄면 정지 표지도 잡힘. 처리 시간: 시뮬 1280×720에서 평균 1.3~1.7 ms (개발 PC)
+
+## 사람 검출 부하 (2026-11-27, 개발 PC 10코어, Gazebo와 같이)
+
+- 처음 같은 콜백에서 2프레임마다 돌렸을 때: 불 검출이 초당 2~6장으로 떨어짐 (ONNX가 모든 코어를 씀)
+- 따로 도는 스레드 + 초당 5회: 여전히 불 검출 초당 5~6장
+- ONNX 스레드 2개로 제한(turret_tools OnnxYolo의 세션만 바꿔 끼움): 불 검출 초당 19~22장, 사람 검출 평균 50 ms
+- **온보드 PC(i5, GPU 없음)에서는 다시 재야 함** (8단계)

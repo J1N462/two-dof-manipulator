@@ -1,0 +1,10 @@
+# turret_safety 파라미터. 최대 조사 시간·tilt 기준·사람 조건은 turret_tools turret.yaml laser_safety, 금지 구역은 keepout
+turret_safety:
+  ros__parameters:
+    armed: false                  # 아밍 파라미터. 실물 아밍 스위치(/turret/arm_switch)도 true여야 켜짐
+    max_aim_error_deg: 1.0        # 조준 오차 상한 [deg]
+    max_age_s: 0.5                # 입력이 이보다 오래되면 조건 불만족 (막는 쪽)
+    require_estop_topic: false    # true면 /turret/estop 이 계속 와야 함 (실물 비상정지 연결이 정해지면)
+    rate_hz: 20.0
+    min_person_frames: 2          # 터렛이 멈춘 뒤 찍은 영상으로 사람 검출을 이만큼 해서 전부 0명이어야 함
+    still_tol_deg: 0.05           # 관절 각이 이보다 많이 바뀌면 '움직이는 중'

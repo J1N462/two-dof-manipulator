@@ -30,7 +30,7 @@ from rclpy.node import Node
 from std_msgs.msg import Bool, String
 from turret_driver.tools_path import find_turret_tools
 from turret_interfaces.action import EngageFire
-from turret_interfaces.msg import AimSolution, MissionState, TurretCommand, TurretStatus
+from turret_interfaces.msg import AimSolution, MissionState, SafetyStatus, TurretCommand, TurretStatus
 
 from . import core as C
 
@@ -82,6 +82,8 @@ class TurretMission(Node):
         self.create_subscription(Bool, "/turret/scan_enable", lambda m: setattr(self, "scan_enable", m.data), 10)
         self.create_subscription(Bool, "/turret/robot_stopped", lambda m: setattr(self, "robot_stopped_msg", m.data), 10)
         self.create_subscription(Bool, "/turret/laser_state", lambda m: setattr(self, "laser_on", m.data), 10)
+        self.safety = None
+        self.create_subscription(SafetyStatus, "/turret/safety/status", lambda m: setattr(self, "safety", m), 10)
         self.create_subscription(String, "/turret/sim/laser_truth", lambda m: setattr(self, "truth", json.loads(m.data)), 10)
         self.pub_cmd = self.create_publisher(TurretCommand, "/turret/cmd_angles", 10)
         self.pub_stop = self.create_publisher(Bool, "/turret/stop_request", 10)
@@ -355,7 +357,8 @@ class TurretMission(Node):
                 self.rec["t_laser_on"] = round(time.time() - self.rec["t0"], 3)
                 return self.go(C.FIRE, "안전 확인 → 레이저 ON")
             if self.in_state() > P("safety_timeout_s"):
-                self.go(C.ABORT, "안전 조건 불만족 (안전 노드가 레이저를 켜지 않음)")
+                failed = ", ".join(self.safety.failed) if self.safety is not None else "안전 노드 없음"
+                self.go(C.ABORT, f"안전 조건 불만족: {failed}")
         elif s == C.FIRE:
             if not self.laser_on or self.in_state() >= P("fire.duration_s"):
                 self.rec["fire_on_s"] = round(self.in_state(), 3)

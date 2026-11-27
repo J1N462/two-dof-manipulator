@@ -61,6 +61,15 @@
 - 재탐색(REACQUIRE)은 이번 시뮬 미션에서 한 번도 쓰이지 않음 (이동 중 따라보기 때문에 멈춘 뒤에도 화면 안) → 따로 시험 필요
 - 확인→재출발 시간 차이는 대부분 '확인한 뒤 조준 가능 자리까지 가는 시간' (fire_1은 일찍 확인됨)
 
+## 조사까지 (7단계, 2026-11-27, `fire_enabled:=true`, 시뮬 전용)
+
+| 상황 | fire_2 | fire_1 |
+|---|---|---|
+| 사람 없음 | 성공: 레이저 1.01 s, 참값 fire_2 11.4 mm | 성공: 0.96 s, fire_1 14.5 mm |
+| 사람을 fire_2 쪽 시야 안에 둠 (4.8, −1.35) | 포기: 안전 조건 불만족 `no_person` (레이저 한 번도 안 켜짐) | 성공: 1.00 s, 14.2 mm (사람은 시야 가장자리 −16°) |
+
+CSV `results/mission_corridor_fire_action.csv`, `results/mission_corridor_fire_person.csv`. 안전 조건은 docs/SAFETY.md
+
 ## 시험
 
 `python3 -m pytest src/turret_mission/test -q` — 8개: FIRE로 가는 전이는 SAFETY_CHECK 하나뿐, SAFETY_CHECK를 빼면 어디서도 FIRE에 못 감(그래프 탐색),

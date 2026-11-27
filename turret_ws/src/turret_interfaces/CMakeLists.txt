@@ -10,6 +10,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/TurretStatus.msg"
   "msg/MissionState.msg"
   "msg/AimSolution.msg"
+  "msg/SafetyStatus.msg"
   "action/EngageFire.action"
   DEPENDENCIES std_msgs action_msgs geometry_msgs)
 ament_export_dependencies(rosidl_default_runtime)
