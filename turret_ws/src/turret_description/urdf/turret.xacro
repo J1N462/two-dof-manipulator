@@ -23,6 +23,7 @@
     pan  +  = 위에서 볼 때 반시계 (왼쪽으로 돎)
     tilt +  = 앞쪽(카메라 쪽)이 아래로 숙여짐
   pan 0°·tilt 0° = CAD에 그려진 자세 (카메라가 turret_mount의 +x를 수평으로 봄)
+                 = 캔이 세워진 ㅗ 자세, 카메라·노즐이 로봇 후방을 봄 (robot.urdf.xacro mount_yaw = pi)
 
   프레임 이름은 전부 turret_ 로 시작 (팀 URDF의 camera_link, 라이다 laser 등과 겹치지 않게)
 -->
@@ -41,10 +42,13 @@
   <!-- 관절 한계 [rad]
        pan : CAD에 막는 부품 없음. 배선 꼬임 방지용 가정값 (완성 후 확인)
        tilt: CAD 자기 간섭(neck_mount)에서 5° 안쪽. 앞쪽(pan ±55°)은 pan 모터에 더 일찍 닿음 → keepout으로 막음 -->
-  <xacro:property name="pan_lower" value="${-170*pi/180}"/>
-  <xacro:property name="pan_upper" value="${170*pi/180}"/>
-  <xacro:property name="tilt_lower" value="${cad_tilt_lower}"/>
-  <xacro:property name="tilt_upper" value="${cad_tilt_upper}"/>
+  <!-- 하드웨어 가동 범위 (하드웨어 담당 확인 2026-11-27): pan ±45°, tilt -90° ~ +20°
+       CAD 자기 간섭 각도(cad_tilt_*, 아래 +34°)는 교차 확인용. 하드웨어 범위가 그 안쪽.
+       위쪽은 CAD가 −83°에서 0.4 mm 간격이지만 실물 사진에서 −90° 자세 확인 -->
+  <xacro:property name="pan_lower" value="${-45*pi/180}"/>
+  <xacro:property name="pan_upper" value="${45*pi/180}"/>
+  <xacro:property name="tilt_lower" value="${-90*pi/180}"/>
+  <xacro:property name="tilt_upper" value="${20*pi/180}"/>
   <xacro:property name="joint_vel" value="3.0"/>              <!-- MX-106 무부하 45 rpm ≈ 4.7 rad/s 보다 낮게 -->
   <xacro:property name="joint_effort" value="8.4"/>           <!-- MX-106 정지 토크 [N·m] -->
 

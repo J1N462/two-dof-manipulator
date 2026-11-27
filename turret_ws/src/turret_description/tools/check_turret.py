@@ -337,8 +337,13 @@ def main():
 
     # ⑤ 겨눔 가능 범위
     pan_axis = R.fk("turret_pan_link")[:3, 3]
+    Tm = R.fk("turret_mount")
+    yaw = math.atan2(Tm[1, 0], Tm[0, 0])          # 장착 방향 (mount_yaw): pan 0°가 로봇 기준 어디를 보는지
+
+    def wrap(x):
+        return (x + math.pi) % (2 * math.pi) - math.pi
     aim_h = a.aim_h
-    dirs = (0, 45, 90, 135, 180)
+    dirs = (90, 135, 160, 180, 200, 225)
     print(f"\n⑤ 판에 붙인 불 모형 조준 (조준점 높이 {aim_h:.2f} m). 방향 = 로봇 기준 (0° 앞, 90° 왼쪽, 180° 뒤), 숫자 = 필요한 tilt")
     print(f"   {'거리':>5} | " + " | ".join(f"{b:>4}°" + " " * 9 for b in dirs))
     nearest = {b: None for b in dirs}
@@ -351,7 +356,7 @@ def main():
             if deck_x[0] <= tgt[0] <= deck_x[1] and deck_y[0] <= tgt[1] <= deck_y[1]:
                 cells.append("로봇 아래")
                 continue
-            p0 = br_ if br_ <= math.radians(p_hi) else br_ - 2 * math.pi
+            p0 = wrap(br_ - yaw)                   # 목표 방향을 장착 방향 기준 pan으로
             (pq, tq), miss = solve_aim(R, target, (p0, 0.3))
             pq = (pq + math.pi) % (2 * math.pi) - math.pi
             q = {"turret_pan_joint": pq, "turret_tilt_joint": tq}
@@ -372,8 +377,7 @@ def main():
         print(f"   {d:>4.2f}m | " + " | ".join(f"{c:<14}" for c in cells))
     print("   → 방향별로 맞힐 수 있는 가장 가까운 거리: " +
           ", ".join(f"{b}° {'없음' if nearest[b] is None else f'{nearest[b]:.2f} m'}" for b in dirs))
-    print("   (한계밖 = tilt 관절 한계 넘음, 금지 = 금지 구역, 가림 = 빔이 차체를 지나감, pan밖 = 정후방 pan 한계 밖)"
-          "\n   ※ 직선 빔 기준. 스프레이는 포물선으로 떨어지고 퍼지므로 실제 분사는 실험으로 확인")
+    print("   (한계밖 = tilt 관절 한계 넘음, 금지 = 금지 구역, 가림 = 빔이 차체를 지나감, pan밖 = pan 관절 한계 밖)")
 
     # ⑥ 라이다 가림
     print()

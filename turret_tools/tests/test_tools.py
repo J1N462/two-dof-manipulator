@@ -266,19 +266,21 @@ def test_ros2_value_mapping_roundtrip():
 def test_keepout_clamps_tilt():
     t = common.Turret(verbose=False)
     t.calib = None
-    t.cfg = dict(t.cfg, keepout=[{"pan_deg": [150, 170], "max_tilt_deg": 20},
-                                 {"pan_deg": [160, 170], "max_tilt_deg": 15}])
-    assert t.clamp(165, 40) == (165, 15)        # 겹치면 더 낮은 상한
-    assert t.clamp(155, 40) == (155, 20)
+    # 시험용 구역: 명령 한계(pan ±44, tilt 상한 19) 안쪽에 둬야 금지 구역 효과가 보임
+    t.cfg = dict(t.cfg, keepout=[{"pan_deg": [20, 40], "max_tilt_deg": 15},
+                                 {"pan_deg": [30, 40], "max_tilt_deg": 10}])
+    assert t.clamp(35, 40) == (35, 10)          # 겹치면 더 낮은 상한
+    assert t.clamp(25, 40) == (25, 15)
     v = t.cfg["limits"]["tilt"][1] - 1           # 관절 명령 한계 안쪽 값
     assert t.clamp(0, v)[1] == v                 # 금지 구역 밖은 그대로
     assert t.clamp(0, 999)[1] == t.cfg["limits"]["tilt"][1]
 
 
 def test_keepout_config_matches_urdf_check():
-    """turret.yaml의 keepout이 들어 있고 형식이 맞는지 (URDF 점검 스크립트가 만든 값)"""
-    ko = common.load_yaml("turret.yaml")["keepout"]
-    assert ko and all(len(z["pan_deg"]) == 2 and z["pan_deg"][0] <= z["pan_deg"][1] for z in ko)
+    """turret.yaml의 keepout 형식이 맞는지 (URDF 점검 스크립트가 만든 값). 비어 있으면 통과
+    (2026-11-27: 하드웨어 tilt 한계 +20°가 CAD 간섭 각도보다 안쪽이라 지금은 빈 리스트)"""
+    ko = common.load_yaml("turret.yaml")["keepout"] or []
+    assert all(len(z["pan_deg"]) == 2 and z["pan_deg"][0] <= z["pan_deg"][1] for z in ko)
     lim = common.load_yaml("turret.yaml")["limits"]["tilt"]
     assert all(z["max_tilt_deg"] <= lim[1] + 5 for z in ko)     # CAD 기준 금지 구역이 명령 한계와 어긋나지 않음
 

@@ -19,7 +19,7 @@
   <!-- ===== 터렛 장착 위치 (base_link 기준, 추정값 — 실측으로 교체) ===== -->
   <xacro:property name="mount_x" value="0.24"/>     <!-- 앞쪽 상판, 사진 1번의 터렛 위치 -->
   <xacro:property name="mount_y" value="0.08"/>
-  <xacro:property name="mount_yaw" value="0.0"/>    <!-- pan 0°에서 원통이 +x(앞)를 봄. 뒤를 보게 달면 pi -->
+  <xacro:property name="mount_yaw" value="${pi}"/>    <!-- pan 0° = 로봇 후방 (하드웨어 담당 확인 2026-11-27) -->
 
   <xacro:robot_base/>
   <xacro:turret parent="base_link">
