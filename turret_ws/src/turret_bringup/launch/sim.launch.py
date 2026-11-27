@@ -91,7 +91,8 @@ def launch_setup(context):
         acts.append(Node(package="turret_aiming", executable="aim_solver", name="aim_solver", output="screen",
                          parameters=[os.path.join(get_package_share_directory("turret_aiming"), "config", "aiming.yaml"),
                                      {"camera_info_source": os.path.join(here, "config", "sim_wideangle_camera_info.yaml")
-                                      if wide else "topic", "distance_method": A("distance_method"), **sim_time}]))
+                                      if wide else "topic", "distance_method": A("distance_method"),
+                                      "laser_ref_source": A("laser_ref"), **sim_time}]))
         targets = os.path.join(here, "config", f"{world_name}_targets.yaml")
         if os.path.exists(targets):
             acts.append(Node(package="turret_aiming", executable="laser_truth", name="laser_truth", output="screen",
@@ -135,6 +136,8 @@ def generate_launch_description():
         DeclareLaunchArgument("spawn_x", default_value="0.0", description="로봇 소환 위치 (월드) — odom 원점이 됨"),
         DeclareLaunchArgument("spawn_y", default_value="0.0"),
         DeclareLaunchArgument("spawn_yaw", default_value="0.0"),
+        DeclareLaunchArgument("laser_ref", default_value="urdf",
+                              description="aim_solver 레이저 기준점: urdf | turret_tools | laser_calib.yaml 경로"),
         DeclareLaunchArgument("mission", default_value="none", description="none | fake (turret_mission + 가짜 미션)"),
         DeclareLaunchArgument("nav_mode", default_value="both", description="turret_mission nav_interface.mode: action | topic | both"),
         DeclareLaunchArgument("aim_method", default_value="oneshot", description="oneshot | servo"),

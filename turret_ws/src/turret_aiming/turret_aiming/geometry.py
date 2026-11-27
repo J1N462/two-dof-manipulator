@@ -39,3 +39,12 @@ def target_by_box(common, T_base_opt, ray_opt, box, intr, real_h_m):
         return None, -1.0
     p_opt = ray_opt * z                                   # (x z, y z, z)
     return T_base_opt[:3, :3] @ p_opt + T_base_opt[:3, 3], z
+
+
+def laser_ref_px_urdf(T_opt, T_laser, depth, K):
+    """레이저 광선(T_laser의 x축)이 카메라 광축 깊이 depth 평면과 만나는 점의 화소 (왜곡을 편 좌표).
+    turret_tools 10_calib_laser.py 가 재는 u = u_inf + a/d, v = v_inf + b/d 모델을 URDF 위치로 계산한 것"""
+    Ti = np.linalg.inv(T_opt) @ T_laser
+    o, d = Ti[:3, 3], Ti[:3, 0]
+    P = o + d * (depth - o[2]) / d[2]
+    return K[0, 0] * P[0] / P[2] + K[0, 2], K[1, 1] * P[1] / P[2] + K[1, 2]

@@ -14,6 +14,7 @@
 """
 import bisect
 import math
+import os
 
 import numpy as np
 import rclpy
@@ -28,7 +29,7 @@ from turret_interfaces.msg import AimSolution
 from turret_perception.intrinsics import from_camera_info_msg, from_yaml
 from vision_msgs.msg import Detection2DArray
 
-from .geometry import aim_pixel, pixel_ray_optical, target_by_box, target_by_plane
+from .geometry import aim_pixel, laser_ref_px_urdf, pixel_ray_optical, target_by_box, target_by_plane
 from .kinematics import UrdfChain, laser_q, ray_angle_deg, solve_laser
 
 PARAMS = {"camera_info_source": "topic", "camera_info_topic": "/turret/camera_info", "distance_method": "plane",
@@ -52,21 +53,32 @@ class AimSolver(Node):
         self.method = P("distance_method")
         self.aim_h = float(P("aim_height_m"))
         self.cam_frame, self.laser_frame = P("camera_frame"), P("laser_frame")
-        self.laser_ref = P("laser_ref_source")      # urdf | laser_calib.yaml 경로 (turret_tools 10_calib_laser.py 결과)
+        # 레이저 기준점: urdf | turret_tools(config/laser_calib.yaml) | laser_calib.yaml 경로 (10_calib_laser.py 결과)
+        self.laser_ref = P("laser_ref_source")
+        if self.laser_ref == "turret_tools":
+            self.laser_ref = os.path.join(tools, "config", "laser_calib.yaml")
         self.laser_calib = None
         if self.laser_ref != "urdf":
             self.laser_calib = load_tools_yaml_path(self.laser_ref)
             if self.laser_calib.get("space", "undistorted_px") != "undistorted_px":
                 raise ValueError("laser_calib은 space: undistorted_px 여야 함")
+            self.get_logger().info(f"레이저 기준점: {self.laser_ref} (u_inf {self.laser_calib['u_inf']:.1f}, a {self.laser_calib['a']:.1f}, "
+                                   f"v_inf {self.laser_calib['v_inf']:.1f}, b {self.laser_calib['b']:.1f})")
         self.chain = None
         self.intr = None
         self.js_t, self.js_q = [], []           # 관절 상태 기록 (시각, (pan, tilt) rad)
 
         src = P("camera_info_source")
+        if src == "turret_tools":                    # 02_calib_camera.py 결과 (camera_info.yaml 우선, 없으면 camera_intrinsics.yaml)
+            src = tools_intrinsics_path(tools)
         if src == "topic":
             self.create_subscription(CameraInfo, P("camera_info_topic"), self.on_info, 10)
         else:
             self.intr = from_yaml(src)
+            self.get_logger().info(f"카메라 정보 {src}: {self.intr['model']} fx {self.intr['K'][0, 0]:.1f}")
+        if self.laser_calib is not None and self.intr is not None and \
+                self.laser_calib.get("camera_model", self.intr["model"]) != self.intr["model"]:
+            raise ValueError("laser_calib을 만든 카메라 모델과 지금 카메라 모델이 다름 → 10_calib_laser.py 다시")
         self.create_subscription(String, "/robot_description", self.on_desc,
                                  QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.create_subscription(JointState, "/turret/joint_states", self.on_js, 50)
@@ -105,12 +117,7 @@ class AimSolver(Node):
         파일: turret_tools laser_calib.yaml 의 u = u_inf + a/d, v = v_inf + b/d"""
         if self.laser_calib is not None:
             return self.common.laser_ref_pixel(depth, self.laser_calib)
-        TL = self.chain.fk(self.laser_frame, laser_q(*q_img))
-        Ti = np.linalg.inv(T_opt) @ TL
-        o, d = Ti[:3, 3], Ti[:3, 0]
-        P = o + d * (depth - o[2]) / d[2]
-        K = self.intr["K"]
-        return K[0, 0] * P[0] / P[2] + K[0, 2], K[1, 1] * P[1] / P[2] + K[1, 2]
+        return laser_ref_px_urdf(T_opt, self.chain.fk(self.laser_frame, laser_q(*q_img)), depth, self.intr["K"])
 
     def servo_terms(self, s, T_opt, q_img, target):
         """비주얼 서보잉 오차: 목표 화소와 레이저 기준 화소를 각도로 바꿔 뺌 (영상 시각 기준)"""
@@ -184,3 +191,11 @@ def main():
 def load_tools_yaml_path(path):
     with open(path, encoding="utf-8") as fh:
         return yaml.safe_load(fh)
+
+
+def tools_intrinsics_path(tools):
+    for name in ("camera_info.yaml", "camera_intrinsics.yaml"):
+        p = os.path.join(tools, "config", name)
+        if os.path.exists(p):
+            return p
+    raise FileNotFoundError("turret_tools/config 에 camera_info.yaml / camera_intrinsics.yaml 없음 → 02_calib_camera.py 먼저")
